@@ -1,0 +1,71 @@
+const User = require('../models/User');
+
+/**
+ * GET /api/users/profile
+ */
+async function getProfile(req, res) {
+  return res.status(200).json({
+    user: {
+      id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      createdAt: req.user.createdAt,
+    },
+  });
+}
+
+/**
+ * PUT /api/users/profile
+ */
+async function updateProfile(req, res, next) {
+  try {
+    const { name, email } = req.body || {};
+    const updates = {};
+
+    if (name !== undefined) {
+      if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 80) {
+        return res.status(400).json({ message: 'Name must be between 2 and 80 characters.' });
+      }
+      updates.name = name.trim();
+    }
+
+    if (email !== undefined) {
+      if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return res.status(400).json({ message: 'Please provide a valid email address.' });
+      }
+      const normalizedEmail = email.trim().toLowerCase();
+      const existing = await User.findOne({
+        email: normalizedEmail,
+        _id: { $ne: req.user._id },
+      });
+      if (existing) {
+        return res.status(409).json({ message: 'Email is already in use by another account.' });
+      }
+      updates.email = normalizedEmail;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: 'No valid fields provided for update.' });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: updates },
+      { new: true, runValidators: true }
+    ).select('-password');
+
+    return res.status(200).json({
+      message: 'Profile updated successfully.',
+      user: {
+        id: updatedUser._id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        createdAt: updatedUser.createdAt,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { getProfile, updateProfile };
