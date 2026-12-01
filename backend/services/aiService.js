@@ -391,4 +391,84 @@ async function streamChatResponse(messages, onChunk) {
   throw lastError;
 }
 
-module.exports = { generateAIResponse, streamAIResponse, streamChatResponse, buildPrompt };
+async function analyzeImageWithAI(imageBase64, mimeType, promptText) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const contents = [
+    {
+      parts: [
+        { inlineData: { mimeType, data: imageBase64 } },
+        { text: promptText },
+      ],
+    },
+  ];
+
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const candidates =
+    process.env.NODE_ENV === 'test'
+      ? [primaryModel]
+      : [...new Set([primaryModel, 'gemini-flash-lite-latest', 'gemini-3.8-flash'])];
+
+  let lastError;
+  for (let i = 0; i < candidates.length; i += 1) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidates[i])}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
+          }),
+          signal: controller.signal,
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const apiMsg = data?.error?.message || `Gemini API returned status ${response.status}`;
+          const err = new Error(`AI provider error: ${apiMsg}`);
+          err.statusCode = response.status >= 500 ? 502 : 400;
+          err.upstreamStatus = response.status;
+          throw err;
+        }
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text || typeof text !== 'string') {
+          const err = new Error('AI provider returned an empty or invalid response.');
+          err.statusCode = 502;
+          throw err;
+        }
+        return text.trim();
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          const timeoutErr = new Error('AI request timed out. Please try again.');
+          timeoutErr.statusCode = 504;
+          throw timeoutErr;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeout);
+      }
+    } catch (err) {
+      lastError = err;
+      const isRetryable =
+        err.upstreamStatus === 503 ||
+        err.upstreamStatus === 429 ||
+        err.upstreamStatus === 404 ||
+        err.statusCode === 504;
+      if (!isRetryable || i === candidates.length - 1) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
+  throw lastError;
+}
+
+module.exports = { generateAIResponse, streamAIResponse, streamChatResponse, analyzeImageWithAI, buildPrompt };
