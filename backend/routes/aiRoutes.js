@@ -7,6 +7,7 @@ const {
   askQuestion,
   generateCreative,
   streamAIFeature,
+  streamChat,
 } = require('../controllers/aiController');
 const { protect } = require('../middleware/authMiddleware');
 const { aiLimiter } = require('../middleware/rateLimitMiddleware');
@@ -16,6 +17,7 @@ const router = express.Router();
 router.use(protect, aiLimiter);
 
 router.post('/stream', streamAIFeature);
+router.post('/chat/stream', streamChat);
 router.post('/generate', generateText);
 router.post('/summarize', summarizeText);
 router.post('/rewrite', rewriteContent);

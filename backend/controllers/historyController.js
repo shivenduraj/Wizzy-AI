@@ -63,6 +63,47 @@ async function deleteHistory(req, res, next) {
 }
 
 /**
+ * POST /api/history/bulk-delete
+ * Deletes multiple history records owned by the logged-in user.
+ */
+async function bulkDeleteHistory(req, res, next) {
+  try {
+    const { ids } = req.body || {};
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ message: 'Provide an array of history IDs to delete.' });
+    }
+
+    const result = await AIHistory.deleteMany({
+      _id: { $in: ids },
+      userId: req.user._id,
+    });
+
+    return res.status(200).json({
+      message: `Deleted ${result.deletedCount} history record(s).`,
+      deletedCount: result.deletedCount,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * DELETE /api/history
+ * Clears all history records owned by the logged-in user.
+ */
+async function clearAllHistory(req, res, next) {
+  try {
+    const result = await AIHistory.deleteMany({ userId: req.user._id });
+    return res.status(200).json({
+      message: 'All history records cleared.',
+      deletedCount: result.deletedCount,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
  * PATCH /api/history/:id/favorite
  * Toggles the favorite/pinned state of a history record owned by the logged-in user.
  */
@@ -185,4 +226,12 @@ async function getHistoryStats(req, res, next) {
   }
 }
 
-module.exports = { getHistory, getHistoryById, deleteHistory, toggleFavorite, getHistoryStats };
+module.exports = {
+  getHistory,
+  getHistoryById,
+  deleteHistory,
+  bulkDeleteHistory,
+  clearAllHistory,
+  toggleFavorite,
+  getHistoryStats,
+};

@@ -7,6 +7,7 @@ const ALLOWED_FEATURES = [
   'Grammar Correction',
   'Question Answering',
   'Creative Content Generation',
+  'AI Chat',
 ];
 
 const aiHistorySchema = new mongoose.Schema(

@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link href="css/style.css?v=20261201" rel="stylesheet" />
+  <link href="css/style.css?v=20261201v" rel="stylesheet" />
 </head>
 <body>
   <nav class="navbar navbar-expand-lg nexora-navbar sticky-top">
@@ -41,24 +41,49 @@
         <h2 class="fw-bold mb-1">AI Activity History</h2>
         <p class="text-secondary mb-0">Review, copy, or manage your saved AI generations.</p>
       </div>
-      <div class="d-flex flex-wrap gap-2">
-        <button type="button" id="favoritesFilterBtn" class="btn btn-outline-warning btn-sm" title="Show favorites only">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" id="favoritesFilterBtn" class="btn btn-outline-warning btn-sm text-nowrap" title="Show favorites only">
           <i class="bi bi-star me-1"></i>Favorites
         </button>
-        <select id="featureFilter" class="form-select form-select-sm" style="min-width: 170px;">
+        <select id="featureFilter" class="form-select form-select-sm" style="width: auto; min-width: 165px;">
           <option value="all">All Features</option>
           <option value="AI Text Generation">AI Text Generation</option>
+          <option value="AI Chat">AI Chat</option>
           <option value="Text Summarization">Text Summarization</option>
           <option value="Content Rewriting">Content Rewriting</option>
           <option value="Grammar Correction">Grammar Correction</option>
           <option value="Question Answering">Question Answering</option>
           <option value="Creative Content Generation">Creative Content Generation</option>
         </select>
-        <input type="search" id="searchInput" class="form-control form-control-sm" placeholder="Search history..." />
+        <input type="search" id="searchInput" class="form-control form-control-sm" style="width: auto; min-width: 180px;" placeholder="Search history..." />
       </div>
     </div>
 
     <div id="historyAlert"></div>
+
+    <!-- Bulk Actions & Export Toolbar -->
+    <div class="nexora-card p-2 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" id="historyToolbar">
+      <div class="d-flex align-items-center gap-3">
+        <div class="form-check mb-0">
+          <input class="form-check-input" type="checkbox" id="selectAllCheckbox" />
+          <label class="form-check-label small text-secondary" for="selectAllCheckbox">Select All</label>
+        </div>
+        <button type="button" id="deleteSelectedBtn" class="btn btn-outline-danger btn-sm" disabled>
+          <i class="bi bi-trash me-1"></i>Delete Selected (<span id="selectedCount">0</span>)
+        </button>
+        <button type="button" id="clearAllBtn" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-x-circle me-1"></i>Clear All
+        </button>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" id="exportJsonBtn" class="btn btn-outline-nexora btn-sm">
+          <i class="bi bi-filetype-json me-1"></i>Export JSON
+        </button>
+        <button type="button" id="exportCsvBtn" class="btn btn-outline-info btn-sm">
+          <i class="bi bi-filetype-csv me-1"></i>Export CSV
+        </button>
+      </div>
+    </div>
 
     <div id="historyList" class="row g-3">
       <div class="col-12 text-center py-5 text-secondary">
@@ -86,6 +111,9 @@
           <div class="ai-output-box" id="modalOutput"></div>
         </div>
         <div class="modal-footer">
+          <button type="button" class="btn btn-outline-primary btn-sm" id="modalRerunBtn">
+            <i class="bi bi-arrow-clockwise me-1"></i>Re-run in Workspace
+          </button>
           <button type="button" class="btn btn-outline-nexora btn-sm" id="modalCopyBtn">
             <i class="bi bi-clipboard me-1"></i>Copy Response
           </button>
@@ -103,7 +131,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261201i"></script>
-  <script src="js/history.js?v=20261201i"></script>
+  <script src="js/config.js?v=20261201u"></script>
+  <script src="js/history.js?v=20261201u"></script>
 </body>
 </html>
