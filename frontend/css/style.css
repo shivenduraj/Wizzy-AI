@@ -60,6 +60,17 @@
   color: #4f46e5;
 }
 
+[data-bs-theme="light"] .hero-badge {
+  color: #4f46e5;
+  background: rgba(99, 102, 241, 0.1);
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+[data-bs-theme="light"] .feature-icon {
+  color: #4f46e5;
+  background: rgba(99, 102, 241, 0.12);
+}
+
 [data-bs-theme="light"] .text-light {
   color: #0f172a !important;
 }
