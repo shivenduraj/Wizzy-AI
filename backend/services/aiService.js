@@ -6,24 +6,44 @@
 const AI_TIMEOUT_MS = 15000;
 
 function buildPrompt(feature, text, options = {}) {
+  let basePrompt;
   switch (feature) {
     case 'AI Text Generation':
-      return `Generate well-structured, clear, and helpful content based on the following instructions:\n\n${text}`;
+      basePrompt = `Generate well-structured, clear, and helpful content based on the following instructions:\n\n${text}`;
+      break;
     case 'Text Summarization':
-      return `Summarize the following text into a concise, accurate summary highlighting the key points:\n\n${text}`;
+      basePrompt = `Summarize the following text into a concise, accurate summary highlighting the key points:\n\n${text}`;
+      break;
     case 'Content Rewriting': {
       const tone = options.tone || 'Professional';
-      return `Rewrite the following text in a ${tone} tone while preserving its original meaning:\n\n${text}`;
+      basePrompt = `Rewrite the following text in a ${tone} tone while preserving its original meaning:\n\n${text}`;
+      break;
     }
     case 'Grammar Correction':
-      return `Correct all grammar, spelling, and punctuation errors in the following text. Return the corrected text clearly:\n\n${text}`;
+      basePrompt = `Correct all grammar, spelling, and punctuation errors in the following text. Return the corrected text clearly:\n\n${text}`;
+      break;
     case 'Question Answering':
-      return `Provide a clear, accurate, and well-explained answer to the following question:\n\n${text}`;
+      basePrompt = `Provide a clear, accurate, and well-explained answer to the following question:\n\n${text}`;
+      break;
     case 'Creative Content Generation':
-      return `Generate creative, engaging, and original content based on the following prompt:\n\n${text}`;
+      basePrompt = `Generate creative, engaging, and original content based on the following prompt:\n\n${text}`;
+      break;
     default:
-      return text;
+      basePrompt = text;
   }
+
+  const extras = [];
+  if (options.length === 'short') {
+    extras.push('Keep the response brief and concise (around 2-4 sentences or a few short bullet points).');
+  } else if (options.length === 'detailed') {
+    extras.push('Provide a thorough, comprehensive, and well-structured response.');
+  }
+
+  if (options.language && options.language !== 'Default' && options.language !== 'English') {
+    extras.push(`Write the entire response in ${options.language}.`);
+  }
+
+  return extras.length > 0 ? `${basePrompt}\n\nAdditional requirements: ${extras.join(' ')}` : basePrompt;
 }
 
 async function callGeminiOnce(prompt, model, apiKey) {
@@ -180,23 +200,32 @@ async function generateAIResponse(feature, userInput, options = {}) {
   return callGemini(prompt);
 }
 
-async function streamGeminiOnce(prompt, model, apiKey, onChunk) {
+async function streamGeminiOnce(contentsOrPrompt, model, apiKey, onChunk, systemInstruction = null) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
 
+  const contents = Array.isArray(contentsOrPrompt)
+    ? contentsOrPrompt
+    : [{ parts: [{ text: contentsOrPrompt }] }];
+
+  const body = {
+    contents,
+    generationConfig: {
+      temperature: 0.7,
+      maxOutputTokens: 2048,
+    },
+  };
+  if (systemInstruction) {
+    body.systemInstruction = { parts: [{ text: systemInstruction }] };
+  }
+
   try {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 2048,
-        },
-      }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
 
@@ -309,4 +338,57 @@ async function streamAIResponse(feature, userInput, options = {}, onChunk) {
   throw lastError;
 }
 
-module.exports = { generateAIResponse, streamAIResponse, buildPrompt };
+async function streamChatResponse(messages, onChunk) {
+  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+  if (provider === 'openai') {
+    const lastUser = messages[messages.length - 1]?.text || '';
+    const fullText = await callOpenAI(lastUser);
+    if (onChunk) onChunk(fullText);
+    return fullText;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const contents = messages.map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.text }],
+  }));
+
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const candidates =
+    process.env.NODE_ENV === 'test'
+      ? [primaryModel]
+      : [...new Set([primaryModel, 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.7-flash'])];
+
+  let lastError;
+  for (let i = 0; i < candidates.length; i += 1) {
+    try {
+      return await streamGeminiOnce(
+        contents,
+        candidates[i],
+        apiKey,
+        onChunk,
+        'You are Nexora AI, a helpful, concise, and accurate assistant.'
+      );
+    } catch (err) {
+      lastError = err;
+      const isRetryable =
+        err.upstreamStatus === 503 ||
+        err.upstreamStatus === 429 ||
+        err.upstreamStatus === 404 ||
+        err.statusCode === 504;
+      if (!isRetryable || i === candidates.length - 1) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
+  throw lastError;
+}
+
+module.exports = { generateAIResponse, streamAIResponse, streamChatResponse, buildPrompt };

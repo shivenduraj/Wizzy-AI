@@ -13,10 +13,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const featureFilter = document.getElementById('featureFilter');
   const searchInput = document.getElementById('searchInput');
   const favoritesFilterBtn = document.getElementById('favoritesFilterBtn');
+  const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+  const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+  const selectedCountEl = document.getElementById('selectedCount');
+  const clearAllBtn = document.getElementById('clearAllBtn');
+  const exportJsonBtn = document.getElementById('exportJsonBtn');
+  const exportCsvBtn = document.getElementById('exportCsvBtn');
   const modalEl = document.getElementById('historyModal');
   const historyModal = new bootstrap.Modal(modalEl);
 
   let allHistory = [];
+  let filteredHistory = [];
+  let selectedIds = new Set();
   let showFavoritesOnly = false;
   let activeModalRecord = null;
 
@@ -31,11 +39,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function updateSelectionUI() {
+    if (selectedCountEl) selectedCountEl.textContent = selectedIds.size;
+    if (deleteSelectedBtn) deleteSelectedBtn.disabled = selectedIds.size === 0;
+    if (clearAllBtn) clearAllBtn.disabled = allHistory.length === 0;
+    if (selectAllCheckbox) {
+      selectAllCheckbox.checked =
+        filteredHistory.length > 0 && filteredHistory.every((item) => selectedIds.has(item._id));
+    }
+  }
+
   function renderHistory() {
     const selectedFeature = featureFilter.value;
     const query = searchInput.value.trim().toLowerCase();
 
-    const filtered = allHistory.filter((item) => {
+    filteredHistory = allHistory.filter((item) => {
       const matchesFav = !showFavoritesOnly || Boolean(item.isFavorite);
       const matchesFeature = selectedFeature === 'all' || item.feature === selectedFeature;
       const matchesQuery =
@@ -45,7 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return matchesFav && matchesFeature && matchesQuery;
     });
 
-    if (filtered.length === 0) {
+    if (filteredHistory.length === 0) {
       historyList.innerHTML = `
         <div class="col-12">
           <div class="nexora-card p-5 text-center text-secondary">
@@ -55,16 +73,20 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
       `;
+      updateSelectionUI();
       return;
     }
 
-    historyList.innerHTML = filtered
+    historyList.innerHTML = filteredHistory
       .map(
         (item) => `
       <div class="col-md-6">
         <div class="nexora-card p-4 h-100 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-start mb-2">
-            <span class="badge badge-feature">${escapeHtml(item.feature)}</span>
+            <div class="d-flex align-items-center gap-2">
+              <input type="checkbox" class="form-check-input history-select-cb" data-id="${item._id}" ${selectedIds.has(item._id) ? 'checked' : ''} />
+              <span class="badge badge-feature">${escapeHtml(item.feature)}</span>
+            </div>
             <small class="text-secondary">${formatDate(item.createdAt)}</small>
           </div>
           <p class="fw-semibold mb-2 text-truncate" title="${escapeHtml(item.userInput)}">
@@ -76,6 +98,9 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="d-flex justify-content-end gap-2">
             <button class="btn ${item.isFavorite ? 'btn-warning' : 'btn-outline-warning'} btn-sm fav-btn" data-id="${item._id}" title="${item.isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
               <i class="bi ${item.isFavorite ? 'bi-star-fill' : 'bi-star'}"></i>
+            </button>
+            <button class="btn btn-outline-primary btn-sm rerun-btn" data-id="${item._id}" title="Re-run in AI Workspace">
+              <i class="bi bi-arrow-clockwise me-1"></i>Re-run
             </button>
             <button class="btn btn-outline-nexora btn-sm view-btn" data-id="${item._id}">
               <i class="bi bi-eye me-1"></i>View
@@ -90,8 +115,31 @@ document.addEventListener('DOMContentLoaded', () => {
       )
       .join('');
 
+    document.querySelectorAll('.history-select-cb').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) {
+          selectedIds.add(cb.dataset.id);
+        } else {
+          selectedIds.delete(cb.dataset.id);
+        }
+        updateSelectionUI();
+      });
+    });
+
     document.querySelectorAll('.fav-btn').forEach((btn) => {
       btn.addEventListener('click', () => toggleFavorite(btn.dataset.id));
+    });
+
+    document.querySelectorAll('.rerun-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const record = allHistory.find((item) => item._id === btn.dataset.id);
+        if (!record) return;
+        sessionStorage.setItem(
+          'nexora_rerun',
+          JSON.stringify({ feature: record.feature, text: record.userInput })
+        );
+        window.location.href = 'workspace.html';
+      });
     });
 
     document.querySelectorAll('.view-btn').forEach((btn) => {
@@ -101,6 +149,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.delete-btn').forEach((btn) => {
       btn.addEventListener('click', () => deleteRecord(btn.dataset.id));
     });
+
+    updateSelectionUI();
   }
 
   async function toggleFavorite(id) {
@@ -134,12 +184,112 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       await apiFetch(`/history/${id}`, { method: 'DELETE' });
       allHistory = allHistory.filter((item) => item._id !== id);
+      selectedIds.delete(id);
       renderHistory();
       showToast('History record deleted.');
     } catch (err) {
       showAlert('historyAlert', err.message || 'Failed to delete record.');
     }
   }
+
+  if (selectAllCheckbox) {
+    selectAllCheckbox.addEventListener('change', () => {
+      if (selectAllCheckbox.checked) {
+        filteredHistory.forEach((item) => selectedIds.add(item._id));
+      } else {
+        filteredHistory.forEach((item) => selectedIds.delete(item._id));
+      }
+      renderHistory();
+    });
+  }
+
+  if (deleteSelectedBtn) {
+    deleteSelectedBtn.addEventListener('click', async () => {
+      if (selectedIds.size === 0) return;
+      if (!confirm(`Delete ${selectedIds.size} selected record(s)?`)) return;
+      try {
+        const ids = Array.from(selectedIds);
+        await apiFetch('/history/bulk-delete', {
+          method: 'POST',
+          body: JSON.stringify({ ids }),
+        });
+        allHistory = allHistory.filter((item) => !selectedIds.has(item._id));
+        selectedIds.clear();
+        renderHistory();
+        showToast(`Deleted ${ids.length} record(s).`);
+      } catch (err) {
+        showAlert('historyAlert', err.message || 'Bulk delete failed.');
+      }
+    });
+  }
+
+  if (clearAllBtn) {
+    clearAllBtn.addEventListener('click', async () => {
+      if (allHistory.length === 0) return;
+      if (!confirm('Are you sure you want to delete ALL history records?')) return;
+      try {
+        await apiFetch('/history', { method: 'DELETE' });
+        allHistory = [];
+        selectedIds.clear();
+        renderHistory();
+        showToast('All history records cleared.');
+      } catch (err) {
+        showAlert('historyAlert', err.message || 'Failed to clear history.');
+      }
+    });
+  }
+
+  function downloadFile(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  if (exportJsonBtn) {
+    exportJsonBtn.addEventListener('click', () => {
+      if (filteredHistory.length === 0) return showToast('No records to export.', 'warning');
+      downloadFile(
+        JSON.stringify(filteredHistory, null, 2),
+        `nexora-history-${Date.now()}.json`,
+        'application/json;charset=utf-8'
+      );
+      showToast(`Exported ${filteredHistory.length} record(s) as JSON!`);
+    });
+  }
+
+  if (exportCsvBtn) {
+    exportCsvBtn.addEventListener('click', () => {
+      if (filteredHistory.length === 0) return showToast('No records to export.', 'warning');
+      const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['Feature', 'Favorite', 'Created At', 'User Input', 'AI Response'].join(',');
+      const rows = filteredHistory.map((item) =>
+        [
+          csvEscape(item.feature),
+          csvEscape(Boolean(item.isFavorite)),
+          csvEscape(item.createdAt),
+          csvEscape(item.userInput),
+          csvEscape(item.aiResponse),
+        ].join(',')
+      );
+      downloadFile([header, ...rows].join('\n'), `nexora-history-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+      showToast(`Exported ${filteredHistory.length} record(s) as CSV!`);
+    });
+  }
+
+  document.getElementById('modalRerunBtn')?.addEventListener('click', () => {
+    if (!activeModalRecord) return;
+    sessionStorage.setItem(
+      'nexora_rerun',
+      JSON.stringify({ feature: activeModalRecord.feature, text: activeModalRecord.userInput })
+    );
+    window.location.href = 'workspace.html';
+  });
 
   document.getElementById('modalCopyBtn').addEventListener('click', async () => {
     if (!activeModalRecord?.aiResponse) return;
@@ -154,15 +304,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('modalExportMdBtn').addEventListener('click', () => {
     if (!activeModalRecord) return;
     const mdContent = `# ${activeModalRecord.feature}\n\n**Date:** ${formatDate(activeModalRecord.createdAt)}\n\n## Prompt\n${activeModalRecord.userInput}\n\n## AI Response\n${activeModalRecord.aiResponse}\n`;
-    const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `nexora-${activeModalRecord.feature.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.md`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadFile(
+      mdContent,
+      `nexora-${activeModalRecord.feature.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.md`,
+      'text/markdown;charset=utf-8'
+    );
     showToast('Exported as Markdown (.md)!');
   });
 

@@ -226,6 +226,10 @@ a {
   background-color: var(--nexora-bg);
   border: 1px solid var(--nexora-border);
   color: var(--nexora-text);
+}
+
+.form-control:not(.form-control-sm),
+.form-select:not(.form-select-sm) {
   border-radius: 10px;
 }
 
@@ -233,11 +237,21 @@ a {
   padding: 0.6rem 0.9rem;
 }
 
+.form-control-sm {
+  padding: 0.35rem 0.65rem;
+}
+
 .form-select {
   padding: 0.5rem 2.25rem 0.5rem 0.85rem;
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
+}
+
+.form-select.form-select-sm,
+.input-group-sm > .form-select {
+  padding: 0.3rem 2rem 0.3rem 0.65rem;
+  font-size: 0.85rem;
 }
 
 .form-control:focus,

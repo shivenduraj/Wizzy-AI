@@ -2,7 +2,7 @@
  * Nexora AI - AI Workspace Logic
  */
 document.addEventListener('DOMContentLoaded', () => {
-  const { API_BASE_URL, getToken, clearAuth, requireAuth, logout, showAlert, clearAlert, showToast, escapeHtml, renderMarkdown } = window.Nexora;
+  const { API_BASE_URL, apiFetch, getToken, clearAuth, requireAuth, logout, showAlert, clearAlert, showToast, escapeHtml, renderMarkdown } = window.Nexora;
 
   if (!requireAuth()) return;
 
@@ -83,11 +83,23 @@ document.addEventListener('DOMContentLoaded', () => {
         { label: 'Short Story Hook', text: 'Write an intriguing 1-paragraph opening hook for a sci-fi story about an AI that discovers an old radio signal from Mars.' },
       ],
     },
+    chat: {
+      title: 'Multi-Turn AI Chat',
+      endpoint: '/ai/chat/stream',
+      label: 'Send a message (keeps conversation context)',
+      placeholder: 'Ask anything, then follow up with "Make it shorter" or "Give 2 examples"...',
+      presets: [
+        { label: 'Brainstorm Ideas', text: 'Give me 3 unique final-year full-stack web project ideas using AI.' },
+        { label: 'Explain Concept', text: 'Explain REST APIs vs GraphQL in simple terms.' },
+      ],
+    },
   };
 
   let currentFeature = 'generate';
   let lastGeneratedText = '';
   let lastAppliedPresetText = '';
+  let chatMessages = [];
+  let customPresets = [];
 
   const pills = document.querySelectorAll('.feature-pill');
   const titleEl = document.getElementById('selectedFeatureTitle');
@@ -96,20 +108,43 @@ document.addEventListener('DOMContentLoaded', () => {
   const charCountEl = document.getElementById('charCount');
   const toneContainer = document.getElementById('toneContainer');
   const toneSelect = document.getElementById('rewriteTone');
+  const outputOptionsContainer = document.getElementById('outputOptionsContainer');
+  const outputLanguageSelect = document.getElementById('outputLanguage');
+  const outputLengthSelect = document.getElementById('outputLength');
   const generateBtn = document.getElementById('generateBtn');
   const clearBtn = document.getElementById('clearBtn');
   const copyBtn = document.getElementById('copyBtn');
   const saveBtn = document.getElementById('saveBtn');
   const exportMdBtn = document.getElementById('exportMdBtn');
+  const newChatBtn = document.getElementById('newChatBtn');
+  const voiceInputBtn = document.getElementById('voiceInputBtn');
+  const readAloudBtn = document.getElementById('readAloudBtn');
+  const savePresetBtn = document.getElementById('savePresetBtn');
+  const savePresetModalEl = document.getElementById('savePresetModal');
+  const savePresetModal = savePresetModalEl ? new bootstrap.Modal(savePresetModalEl) : null;
+  const savePresetForm = document.getElementById('savePresetForm');
+  const presetLabelInput = document.getElementById('presetLabelInput');
   const outputBox = document.getElementById('outputBox');
   const saveStatusText = document.getElementById('saveStatusText');
   const presetChips = document.getElementById('presetChips');
   const uploadDocBtn = document.getElementById('uploadDocBtn');
   const docFileInput = document.getElementById('docFileInput');
 
+  async function loadCustomPresets() {
+    try {
+      const data = await apiFetch('/presets');
+      customPresets = data.presets || [];
+      renderPresets(FEATURES[currentFeature]?.presets || []);
+    } catch {
+      customPresets = [];
+    }
+  }
+
   function renderPresets(presets = []) {
     if (!presetChips) return;
-    presetChips.innerHTML = presets
+    const userForFeature = customPresets.filter((p) => p.feature === currentFeature);
+
+    const builtInHtml = presets
       .map(
         (preset, idx) => `
       <button type="button" class="btn btn-outline-nexora btn-sm preset-chip" data-idx="${idx}">
@@ -118,6 +153,21 @@ document.addEventListener('DOMContentLoaded', () => {
     `
       )
       .join('');
+
+    const customHtml = userForFeature
+      .map(
+        (preset) => `
+      <div class="btn-group btn-group-sm" role="group">
+        <button type="button" class="btn btn-outline-success custom-preset-chip" data-id="${preset._id}">
+          <i class="bi bi-bookmark-fill me-1"></i>${escapeHtml(preset.label)}
+        </button>
+        <button type="button" class="btn btn-outline-danger delete-preset-chip" data-id="${preset._id}" title="Delete preset">&times;</button>
+      </div>
+    `
+      )
+      .join('');
+
+    presetChips.innerHTML = builtInHtml + customHtml;
 
     presetChips.querySelectorAll('.preset-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -148,6 +198,30 @@ document.addEventListener('DOMContentLoaded', () => {
         inputEl.focus();
       });
     });
+
+    presetChips.querySelectorAll('.custom-preset-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chosen = customPresets.find((p) => p._id === btn.dataset.id);
+        if (!chosen) return;
+        inputEl.value = chosen.promptText.slice(0, 5000);
+        lastAppliedPresetText = chosen.promptText;
+        charCountEl.textContent = `${inputEl.value.length} / 5000`;
+        inputEl.focus();
+      });
+    });
+
+    presetChips.querySelectorAll('.delete-preset-chip').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await apiFetch(`/presets/${btn.dataset.id}`, { method: 'DELETE' });
+          customPresets = customPresets.filter((p) => p._id !== btn.dataset.id);
+          renderPresets(presets);
+          showToast('Custom preset deleted.');
+        } catch (err) {
+          showAlert('workspaceAlert', err.message || 'Failed to delete preset.');
+        }
+      });
+    });
   }
 
   function selectFeature(key) {
@@ -163,13 +237,121 @@ document.addEventListener('DOMContentLoaded', () => {
     labelEl.textContent = cfg.label;
     inputEl.placeholder = cfg.placeholder;
     toneContainer.classList.toggle('d-none', key !== 'rewrite');
+    if (outputOptionsContainer) outputOptionsContainer.classList.toggle('d-none', key === 'chat');
+    if (newChatBtn) newChatBtn.classList.toggle('d-none', key !== 'chat');
     renderPresets(cfg.presets);
+    if (key === 'chat') {
+      renderChatThread();
+    }
   }
 
-  // Initialize from URL ?feature=... or default to 'generate'
+  function renderChatThread(streamingText = '') {
+    if (chatMessages.length === 0 && !streamingText) {
+      outputBox.innerHTML = `
+        <div class="text-secondary text-center py-5">
+          <i class="bi bi-chat-left-text fs-1 d-block mb-2 opacity-50"></i>
+          Start a multi-turn conversation below. Follow-ups remember context!
+        </div>
+      `;
+      return;
+    }
+
+    const bubbles = chatMessages.map((m) =>
+      m.role === 'user'
+        ? `<div class="d-flex justify-content-end mb-3"><div class="px-3 py-2 rounded-3 bg-primary text-white small" style="max-width: 85%;">${escapeHtml(m.text)}</div></div>`
+        : `<div class="d-flex justify-content-start mb-3"><div class="px-3 py-2 rounded-3 border border-secondary-subtle w-100" style="background: rgba(99,102,241,0.06);">${renderMarkdown(m.text)}</div></div>`
+    );
+
+    if (streamingText) {
+      bubbles.push(
+        `<div class="d-flex justify-content-start mb-2"><div class="px-3 py-2 rounded-3 border border-secondary-subtle w-100" style="background: rgba(99,102,241,0.06);">${renderMarkdown(streamingText)}</div></div>`
+      );
+    }
+
+    outputBox.innerHTML = bubbles.join('');
+    outputBox.scrollTop = outputBox.scrollHeight;
+  }
+
+  if (newChatBtn) {
+    newChatBtn.addEventListener('click', () => {
+      chatMessages = [];
+      lastGeneratedText = '';
+      copyBtn.disabled = true;
+      saveBtn.disabled = true;
+      if (exportMdBtn) exportMdBtn.disabled = true;
+      renderChatThread();
+      showToast('Started a fresh chat.');
+    });
+  }
+
+  // Initialize from URL ?feature=... or sessionStorage rerun payload
+  const FEATURE_REVERSE_MAP = {
+    'AI Text Generation': 'generate',
+    'Text Summarization': 'summarize',
+    'Content Rewriting': 'rewrite',
+    'Grammar Correction': 'grammar',
+    'Question Answering': 'ask',
+    'Creative Content Generation': 'creative',
+    'AI Chat': 'chat',
+  };
+
   const urlParams = new URLSearchParams(window.location.search);
   const initialFeature = urlParams.get('feature');
-  selectFeature(initialFeature && FEATURES[initialFeature] ? initialFeature : 'generate');
+  const rerunRaw = sessionStorage.getItem('nexora_rerun');
+
+  if (rerunRaw) {
+    sessionStorage.removeItem('nexora_rerun');
+    try {
+      const rerun = JSON.parse(rerunRaw);
+      const mapped = FEATURE_REVERSE_MAP[rerun.feature] || rerun.feature || 'generate';
+      selectFeature(FEATURES[mapped] ? mapped : 'generate');
+      if (rerun.text) {
+        inputEl.value = rerun.text.slice(0, 5000);
+        charCountEl.textContent = `${inputEl.value.length} / 5000`;
+        inputEl.focus();
+      }
+    } catch {
+      selectFeature('generate');
+    }
+  } else {
+    selectFeature(initialFeature && FEATURES[initialFeature] ? initialFeature : 'generate');
+  }
+
+  loadCustomPresets();
+
+  if (savePresetBtn && savePresetModal) {
+    savePresetBtn.addEventListener('click', () => {
+      clearAlert('workspaceAlert');
+      if (!inputEl.value.trim()) {
+        return showAlert('workspaceAlert', 'Enter a prompt first before saving it as a preset.');
+      }
+      if (presetLabelInput) presetLabelInput.value = '';
+      savePresetModal.show();
+      setTimeout(() => presetLabelInput?.focus(), 200);
+    });
+  }
+
+  if (savePresetForm && savePresetModal) {
+    savePresetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const label = presetLabelInput?.value.trim();
+      const promptText = inputEl.value.trim();
+      if (!label || !promptText) return;
+
+      try {
+        const data = await apiFetch('/presets', {
+          method: 'POST',
+          body: JSON.stringify({ feature: currentFeature, label, promptText }),
+        });
+        customPresets.unshift(data.preset);
+        renderPresets(FEATURES[currentFeature]?.presets || []);
+        savePresetModal.hide();
+        showToast(`Saved preset "${label}"!`);
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Failed to save custom preset.');
+      }
+    });
+  }
 
   pills.forEach((pill) => {
     pill.addEventListener('click', () => selectFeature(pill.dataset.feature));
@@ -177,6 +359,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   inputEl.addEventListener('input', () => {
     charCountEl.textContent = `${inputEl.value.length} / 5000`;
+  });
+
+  inputEl.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !generateBtn.disabled) {
+      e.preventDefault();
+      generateBtn.click();
+    }
   });
 
   clearBtn.addEventListener('click', () => {
@@ -251,7 +440,12 @@ document.addEventListener('DOMContentLoaded', () => {
       return showAlert('workspaceAlert', 'Input exceeds the 5000 character limit.');
     }
 
-    const payload = { feature: currentFeature, text };
+    const payload = {
+      feature: currentFeature,
+      text,
+      language: outputLanguageSelect?.value || 'Default',
+      length: outputLengthSelect?.value || 'medium',
+    };
     if (currentFeature === 'rewrite') {
       payload.tone = toneSelect.value;
     }
@@ -261,23 +455,36 @@ document.addEventListener('DOMContentLoaded', () => {
     copyBtn.disabled = true;
     saveBtn.disabled = true;
     if (exportMdBtn) exportMdBtn.disabled = true;
+    if (readAloudBtn) readAloudBtn.disabled = true;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
     lastGeneratedText = '';
 
-    outputBox.innerHTML = `
-      <div class="ai-loading-pulse">
-        <div class="spinner-border text-primary" role="status"></div>
-        <span>Nexora AI is connecting...</span>
-      </div>
-    `;
+    const isChat = currentFeature === 'chat';
+    if (isChat) {
+      chatMessages.push({ role: 'user', text });
+      inputEl.value = '';
+      charCountEl.textContent = '0 / 5000';
+      renderChatThread('Thinking...');
+    } else {
+      outputBox.innerHTML = `
+        <div class="ai-loading-pulse">
+          <div class="spinner-border text-primary" role="status"></div>
+          <span>Nexora AI is connecting...</span>
+        </div>
+      `;
+    }
+
+    const endpoint = isChat ? '/ai/chat/stream' : '/ai/stream';
+    const requestBody = isChat ? { messages: chatMessages.slice(-20) } : payload;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/ai/stream`, {
+      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${getToken()}`,
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(requestBody),
       });
 
       if (response.status === 401) {
@@ -320,8 +527,12 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           if (parsed.chunk) {
             lastGeneratedText += parsed.chunk;
-            outputBox.innerHTML = renderMarkdown(lastGeneratedText);
-            outputBox.scrollTop = outputBox.scrollHeight;
+            if (isChat) {
+              renderChatThread(lastGeneratedText);
+            } else {
+              outputBox.innerHTML = renderMarkdown(lastGeneratedText);
+              outputBox.scrollTop = outputBox.scrollHeight;
+            }
           }
           if (parsed.done) {
             streamCompleted = true;
@@ -333,9 +544,15 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('AI returned an empty response.');
       }
 
+      if (isChat) {
+        chatMessages.push({ role: 'assistant', text: lastGeneratedText.trim() });
+        renderChatThread();
+      }
+
       copyBtn.disabled = false;
       saveBtn.disabled = false;
       if (exportMdBtn) exportMdBtn.disabled = false;
+      if (readAloudBtn) readAloudBtn.disabled = false;
       saveStatusText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Saved to your history.';
       if (streamCompleted) {
         showToast('Response generated and saved!');
@@ -393,6 +610,97 @@ document.addEventListener('DOMContentLoaded', () => {
       a.remove();
       URL.revokeObjectURL(url);
       showToast('Exported response as Markdown (.md)!');
+    });
+  }
+
+  // Voice Input (Speech-to-Text)
+  if (voiceInputBtn) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    voiceInputBtn.addEventListener('click', () => {
+      if (!SpeechRecognition) {
+        return showToast('Voice input is not supported in this browser.', 'warning');
+      }
+
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-US';
+
+      const baseText = inputEl.value.trim();
+
+      recognition.onstart = () => {
+        isListening = true;
+        voiceInputBtn.classList.remove('btn-outline-nexora');
+        voiceInputBtn.classList.add('btn-danger');
+        voiceInputBtn.innerHTML = '<i class="bi bi-mic-fill"></i>';
+        showToast('Listening... speak your prompt.');
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results)
+          .map((r) => r[0].transcript)
+          .join(' ')
+          .trim();
+        if (transcript) {
+          inputEl.value = (baseText ? `${baseText} ${transcript}` : transcript).slice(0, 5000);
+          charCountEl.textContent = `${inputEl.value.length} / 5000`;
+        }
+      };
+
+      recognition.onerror = (event) => {
+        showToast(`Voice error: ${event.error}`, 'warning');
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        voiceInputBtn.classList.remove('btn-danger');
+        voiceInputBtn.classList.add('btn-outline-nexora');
+        voiceInputBtn.innerHTML = '<i class="bi bi-mic"></i>';
+      };
+
+      recognition.start();
+    });
+  }
+
+  // Read Aloud (Text-to-Speech)
+  if (readAloudBtn) {
+    let isSpeaking = false;
+
+    readAloudBtn.addEventListener('click', () => {
+      if (!window.speechSynthesis) {
+        return showToast('Text-to-Speech is not supported in this browser.', 'warning');
+      }
+
+      if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        isSpeaking = false;
+        readAloudBtn.innerHTML = '<i class="bi bi-volume-up"></i>';
+        return;
+      }
+
+      if (!lastGeneratedText) return;
+      const plainText = lastGeneratedText.replace(/[#*`>_~]/g, '');
+      const utterance = new SpeechSynthesisUtterance(plainText);
+      utterance.onend = () => {
+        isSpeaking = false;
+        readAloudBtn.innerHTML = '<i class="bi bi-volume-up"></i>';
+      };
+      utterance.onerror = () => {
+        isSpeaking = false;
+        readAloudBtn.innerHTML = '<i class="bi bi-volume-up"></i>';
+      };
+
+      isSpeaking = true;
+      readAloudBtn.innerHTML = '<i class="bi bi-stop-circle"></i>';
+      window.speechSynthesis.speak(utterance);
     });
   }
 });

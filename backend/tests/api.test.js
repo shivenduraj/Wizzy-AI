@@ -391,4 +391,144 @@ describe('Nexora AI – Full Stack API Test Suite', () => {
     expect(loginRes.status).toBe(200);
     expect(loginRes.body.token).toBeDefined();
   });
+
+  test('16. Multi-turn chat streaming endpoint validates messages and saves to MongoDB', async () => {
+    const { token } = await registerAndGetToken();
+
+    const emptyRes = await request(app)
+      .post('/api/ai/chat/stream')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ messages: [] });
+    expect(emptyRes.status).toBe(400);
+
+    const encoder = new TextEncoder();
+    const ssePayload = 'data: {"candidates":[{"content":{"parts":[{"text":"Follow-up reply!"}]}}]}\n\n';
+    const mockStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(ssePayload));
+        controller.close();
+      },
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      body: mockStream,
+    });
+
+    const res = await request(app)
+      .post('/api/ai/chat/stream')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        messages: [
+          { role: 'user', text: 'What is Express?' },
+          { role: 'assistant', text: 'Express is a Node.js web framework.' },
+          { role: 'user', text: 'Give a 1-line example.' },
+        ],
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('"chunk":"Follow-up reply!"');
+    expect(res.text).toContain('"done":true');
+
+    const historyRes = await request(app)
+      .get('/api/history')
+      .set('Authorization', `Bearer ${token}`);
+    expect(historyRes.body.history[0].feature).toBe('AI Chat');
+  });
+
+  test('17. Output language and length options are forwarded to AI prompt', async () => {
+    const { token } = await registerAndGetToken();
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Hola mundo.' }] } }],
+      }),
+    });
+
+    const res = await request(app)
+      .post('/api/ai/generate')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ text: 'Say hello', language: 'Spanish', length: 'short' });
+
+    expect(res.status).toBe(200);
+    const fetchBody = JSON.parse(global.fetch.mock.calls[0][1].body);
+    const sentPrompt = fetchBody.contents[0].parts[0].text;
+    expect(sentPrompt).toContain('Spanish');
+    expect(sentPrompt).toContain('brief and concise');
+  });
+
+  test('18. Bulk delete and clear all history only affect the authenticated user', async () => {
+    const userA = await registerAndGetToken({
+      name: 'Bulk A',
+      email: 'bulka@example.com',
+      password: 'password123',
+    });
+    const userB = await registerAndGetToken({
+      name: 'Bulk B',
+      email: 'bulkb@example.com',
+      password: 'password123',
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Output text' }] } }],
+      }),
+    });
+
+    const a1 = await request(app).post('/api/ai/generate').set('Authorization', `Bearer ${userA.token}`).send({ text: 'A1' });
+    const a2 = await request(app).post('/api/ai/generate').set('Authorization', `Bearer ${userA.token}`).send({ text: 'A2' });
+    await request(app).post('/api/ai/generate').set('Authorization', `Bearer ${userB.token}`).send({ text: 'B1' });
+
+    const bulkRes = await request(app)
+      .post('/api/history/bulk-delete')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ ids: [a1.body.historyId] });
+    expect(bulkRes.status).toBe(200);
+    expect(bulkRes.body.deletedCount).toBe(1);
+
+    const clearRes = await request(app).delete('/api/history').set('Authorization', `Bearer ${userA.token}`);
+    expect(clearRes.status).toBe(200);
+    expect(clearRes.body.deletedCount).toBe(1); // a2 only
+
+    const bHistory = await request(app).get('/api/history').set('Authorization', `Bearer ${userB.token}`);
+    expect(bHistory.body.history).toHaveLength(1);
+  });
+
+  test('19. Custom user presets can be created, listed, and deleted securely', async () => {
+    const userA = await registerAndGetToken({
+      name: 'Preset A',
+      email: 'preseta@example.com',
+      password: 'password123',
+    });
+    const userB = await registerAndGetToken({
+      name: 'Preset B',
+      email: 'presetb@example.com',
+      password: 'password123',
+    });
+
+    const createRes = await request(app)
+      .post('/api/presets')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ feature: 'generate', label: 'Daily Standup', promptText: 'Summarize my standup tasks.' });
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.preset.label).toBe('Daily Standup');
+
+    const listRes = await request(app)
+      .get('/api/presets')
+      .set('Authorization', `Bearer ${userA.token}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.presets).toHaveLength(1);
+
+    const delByB = await request(app)
+      .delete(`/api/presets/${createRes.body.preset._id}`)
+      .set('Authorization', `Bearer ${userB.token}`);
+    expect(delByB.status).toBe(404);
+
+    const delByA = await request(app)
+      .delete(`/api/presets/${createRes.body.preset._id}`)
+      .set('Authorization', `Bearer ${userA.token}`);
+    expect(delByA.status).toBe(200);
+  });
 });

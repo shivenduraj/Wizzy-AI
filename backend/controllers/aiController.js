@@ -1,5 +1,5 @@
 const AIHistory = require('../models/AIHistory');
-const { generateAIResponse, streamAIResponse } = require('../services/aiService');
+const { generateAIResponse, streamAIResponse, streamChatResponse } = require('../services/aiService');
 
 const MAX_INPUT_LENGTH = 5000;
 
@@ -23,7 +23,7 @@ const FEATURE_MAP = {
  */
 async function handleAIFeature(req, res, next, featureName) {
   try {
-    const { text, tone } = req.body || {};
+    const { text, tone, language, length } = req.body || {};
 
     if (!text || typeof text !== 'string' || text.trim().length === 0) {
       return res.status(400).json({ message: 'Input text is required and cannot be empty.' });
@@ -36,7 +36,7 @@ async function handleAIFeature(req, res, next, featureName) {
       });
     }
 
-    const aiResponse = await generateAIResponse(featureName, trimmedInput, { tone });
+    const aiResponse = await generateAIResponse(featureName, trimmedInput, { tone, language, length });
 
     const record = await AIHistory.create({
       userId: req.user._id,
@@ -68,7 +68,7 @@ const generateCreative = (req, res, next) => handleAIFeature(req, res, next, 'Cr
  * Streams AI response chunks via Server-Sent Events (SSE) and persists history on completion.
  */
 async function streamAIFeature(req, res) {
-  const { feature, text, tone } = req.body || {};
+  const { feature, text, tone, language, length } = req.body || {};
   const resolvedFeature = FEATURE_MAP[feature] || 'AI Text Generation';
 
   if (!text || typeof text !== 'string' || text.trim().length === 0) {
@@ -90,7 +90,7 @@ async function streamAIFeature(req, res) {
   }
 
   try {
-    const fullResponse = await streamAIResponse(resolvedFeature, trimmedInput, { tone }, (chunk) => {
+    const fullResponse = await streamAIResponse(resolvedFeature, trimmedInput, { tone, language, length }, (chunk) => {
       res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
     });
 
@@ -116,6 +116,77 @@ async function streamAIFeature(req, res) {
   }
 }
 
+/**
+ * POST /api/ai/chat/stream
+ * Streams a multi-turn conversation response via SSE and saves the latest turn to AIHistory.
+ */
+async function streamChat(req, res) {
+  const { messages } = req.body || {};
+
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return res.status(400).json({ message: 'Messages array is required and cannot be empty.' });
+  }
+
+  if (messages.length > 20) {
+    return res.status(400).json({ message: 'Conversation history cannot exceed 20 messages.' });
+  }
+
+  const sanitized = [];
+  for (const msg of messages) {
+    if (!msg || typeof msg.text !== 'string' || !msg.text.trim()) {
+      return res.status(400).json({ message: 'Each message must include non-empty text.' });
+    }
+    const trimmed = msg.text.trim();
+    if (trimmed.length > MAX_INPUT_LENGTH) {
+      return res.status(400).json({
+        message: `Message exceeds the maximum allowed length of ${MAX_INPUT_LENGTH} characters.`,
+      });
+    }
+    sanitized.push({
+      role: msg.role === 'assistant' ? 'assistant' : 'user',
+      text: trimmed,
+    });
+  }
+
+  const lastUserMsg = [...sanitized].reverse().find((m) => m.role === 'user');
+  if (!lastUserMsg) {
+    return res.status(400).json({ message: 'At least one user message is required.' });
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  if (typeof res.flushHeaders === 'function') {
+    res.flushHeaders();
+  }
+
+  try {
+    const fullResponse = await streamChatResponse(sanitized, (chunk) => {
+      res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
+    });
+
+    const record = await AIHistory.create({
+      userId: req.user._id,
+      feature: 'AI Chat',
+      userInput: lastUserMsg.text,
+      aiResponse: fullResponse,
+    });
+
+    res.write(
+      `data: ${JSON.stringify({
+        done: true,
+        feature: 'AI Chat',
+        historyId: record._id,
+        createdAt: record.createdAt,
+      })}\n\n`
+    );
+    return res.end();
+  } catch (err) {
+    res.write(`data: ${JSON.stringify({ error: err.message || 'AI chat streaming failed.' })}\n\n`);
+    return res.end();
+  }
+}
+
 module.exports = {
   generateText,
   summarizeText,
@@ -124,4 +195,5 @@ module.exports = {
   askQuestion,
   generateCreative,
   streamAIFeature,
+  streamChat,
 };
