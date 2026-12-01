@@ -62,4 +62,127 @@ async function deleteHistory(req, res, next) {
   }
 }
 
-module.exports = { getHistory, getHistoryById, deleteHistory };
+/**
+ * PATCH /api/history/:id/favorite
+ * Toggles the favorite/pinned state of a history record owned by the logged-in user.
+ */
+async function toggleFavorite(req, res, next) {
+  try {
+    const record = await AIHistory.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+
+    if (!record) {
+      return res.status(404).json({ message: 'History record not found.' });
+    }
+
+    record.isFavorite = !record.isFavorite;
+    await record.save();
+
+    return res.status(200).json({ record });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+function toLocalDateKey(date) {
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * GET /api/history/stats
+ * Returns aggregated usage analytics for the logged-in user.
+ * Supports ?days=7|15|30 (1..90) or ?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD.
+ */
+async function getHistoryStats(req, res, next) {
+  try {
+    const userId = req.user._id;
+    const { days: daysParam, startDate: startParam, endDate: endParam } = req.query;
+
+    let rangeStart = new Date();
+    let rangeEnd = new Date();
+    rangeEnd.setHours(23, 59, 59, 999);
+
+    let rangeDays = 7;
+    if (startParam && endParam) {
+      const parsedStart = new Date(`${startParam}T00:00:00`);
+      const parsedEnd = new Date(`${endParam}T23:59:59.999`);
+      if (Number.isNaN(parsedStart.getTime()) || Number.isNaN(parsedEnd.getTime()) || parsedStart > parsedEnd) {
+        return res.status(400).json({ message: 'Invalid custom date range.' });
+      }
+      const diffDays = Math.floor((parsedEnd - parsedStart) / (1000 * 60 * 60 * 24)) + 1;
+      if (diffDays > 90) {
+        return res.status(400).json({ message: 'Custom date range cannot exceed 90 days.' });
+      }
+      rangeStart = parsedStart;
+      rangeEnd = parsedEnd;
+      rangeDays = diffDays;
+    } else {
+      const parsedDays = parseInt(daysParam, 10);
+      if (Number.isFinite(parsedDays) && parsedDays >= 1 && parsedDays <= 90) {
+        rangeDays = parsedDays;
+      }
+      rangeStart.setHours(0, 0, 0, 0);
+      rangeStart.setDate(rangeStart.getDate() - (rangeDays - 1));
+    }
+
+    const [totalGenerations, featureBreakdown, rangeDocs] = await Promise.all([
+      AIHistory.countDocuments({ userId }),
+      AIHistory.aggregate([
+        { $match: { userId } },
+        { $group: { _id: '$feature', count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+      ]),
+      AIHistory.find({ userId, createdAt: { $gte: rangeStart, $lte: rangeEnd } })
+        .select('createdAt')
+        .lean(),
+    ]);
+
+    const dayMap = new Map();
+    const dailyActivity = [];
+    for (let i = 0; i < rangeDays; i += 1) {
+      const d = new Date(rangeStart);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + i);
+      const key = toLocalDateKey(d);
+      const label =
+        rangeDays <= 7
+          ? d.toLocaleDateString('en-US', { weekday: 'short' })
+          : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const entry = { date: key, label, count: 0 };
+      dayMap.set(key, entry);
+      dailyActivity.push(entry);
+    }
+
+    for (const doc of rangeDocs) {
+      const key = toLocalDateKey(doc.createdAt);
+      if (dayMap.has(key)) {
+        dayMap.get(key).count += 1;
+      }
+    }
+
+    const formattedBreakdown = featureBreakdown.map((item) => ({
+      feature: item._id,
+      count: item.count,
+    }));
+
+    return res.status(200).json({
+      totalGenerations,
+      rangeDays,
+      rangeCount: rangeDocs.length,
+      last7DaysCount: rangeDocs.length,
+      topFeature: formattedBreakdown[0]?.feature || 'None yet',
+      featureBreakdown: formattedBreakdown,
+      dailyActivity,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { getHistory, getHistoryById, deleteHistory, toggleFavorite, getHistoryStats };

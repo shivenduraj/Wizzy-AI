@@ -3,7 +3,7 @@
  * Supports Google Gemini API (default) and OpenAI API via native fetch with timeout handling.
  */
 
-const AI_TIMEOUT_MS = 30000;
+const AI_TIMEOUT_MS = 15000;
 
 function buildPrompt(feature, text, options = {}) {
   switch (feature) {
@@ -26,15 +26,7 @@ function buildPrompt(feature, text, options = {}) {
   }
 }
 
-async function callGemini(prompt) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    const err = new Error('GEMINI_API_KEY is not configured on the server.');
-    err.statusCode = 503;
-    throw err;
-  }
-
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+async function callGeminiOnce(prompt, model, apiKey) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const controller = new AbortController();
@@ -60,6 +52,7 @@ async function callGemini(prompt) {
       const apiMsg = data?.error?.message || `Gemini API returned status ${response.status}`;
       const err = new Error(`AI provider error: ${apiMsg}`);
       err.statusCode = response.status >= 500 ? 502 : 400;
+      err.upstreamStatus = response.status;
       throw err;
     }
 
@@ -81,6 +74,40 @@ async function callGemini(prompt) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function callGemini(prompt) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const candidates =
+    process.env.NODE_ENV === 'test'
+      ? [primaryModel]
+      : [...new Set([primaryModel, 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.7-flash'])];
+
+  let lastError;
+  for (let i = 0; i < candidates.length; i += 1) {
+    try {
+      return await callGeminiOnce(prompt, candidates[i], apiKey);
+    } catch (err) {
+      lastError = err;
+      const isRetryable =
+        err.upstreamStatus === 503 ||
+        err.upstreamStatus === 429 ||
+        err.upstreamStatus === 404 ||
+        err.statusCode === 504;
+      if (!isRetryable || i === candidates.length - 1) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
+  throw lastError;
 }
 
 async function callOpenAI(prompt) {
@@ -153,4 +180,133 @@ async function generateAIResponse(feature, userInput, options = {}) {
   return callGemini(prompt);
 }
 
-module.exports = { generateAIResponse, buildPrompt };
+async function streamGeminiOnce(prompt, model, apiKey, onChunk) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048,
+        },
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const apiMsg = data?.error?.message || `Gemini API returned status ${response.status}`;
+      const err = new Error(`AI provider error: ${apiMsg}`);
+      err.statusCode = response.status >= 500 ? 502 : 400;
+      err.upstreamStatus = response.status;
+      throw err;
+    }
+
+    if (!response.body || typeof response.body.getReader !== 'function') {
+      const err = new Error('Streaming response body not available.');
+      err.statusCode = 502;
+      throw err;
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let fullText = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const jsonStr = trimmed.slice(5).trim();
+        if (!jsonStr || jsonStr === '[DONE]') continue;
+
+        try {
+          const parsed = JSON.parse(jsonStr);
+          const chunk = parsed?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (chunk) {
+            fullText += chunk;
+            if (onChunk) onChunk(chunk);
+          }
+        } catch {
+          // Ignore partial or malformed SSE JSON frames
+        }
+      }
+    }
+
+    if (!fullText.trim()) {
+      const err = new Error('AI provider returned an empty or invalid response.');
+      err.statusCode = 502;
+      throw err;
+    }
+
+    return fullText.trim();
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const timeoutErr = new Error('AI request timed out. Please try again.');
+      timeoutErr.statusCode = 504;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function streamAIResponse(feature, userInput, options = {}, onChunk) {
+  const prompt = buildPrompt(feature, userInput, options);
+  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+
+  if (provider === 'openai') {
+    const fullText = await callOpenAI(prompt);
+    if (onChunk) onChunk(fullText);
+    return fullText;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const candidates =
+    process.env.NODE_ENV === 'test'
+      ? [primaryModel]
+      : [...new Set([primaryModel, 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.7-flash'])];
+
+  let lastError;
+  for (let i = 0; i < candidates.length; i += 1) {
+    try {
+      return await streamGeminiOnce(prompt, candidates[i], apiKey, onChunk);
+    } catch (err) {
+      lastError = err;
+      const isRetryable =
+        err.upstreamStatus === 503 ||
+        err.upstreamStatus === 429 ||
+        err.upstreamStatus === 404 ||
+        err.statusCode === 504;
+      if (!isRetryable || i === candidates.length - 1) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
+  throw lastError;
+}
+
+module.exports = { generateAIResponse, streamAIResponse, buildPrompt };

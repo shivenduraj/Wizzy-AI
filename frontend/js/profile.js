@@ -65,4 +65,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     displayNameEl.textContent = user.name || 'User';
     memberSinceEl.textContent = user.createdAt ? `Member since ${formatDate(user.createdAt)}` : '';
   }
+
+  // Change Password Form
+  const passwordForm = document.getElementById('passwordForm');
+  const changePasswordBtn = document.getElementById('changePasswordBtn');
+  if (passwordForm) {
+    passwordForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert('passwordAlert');
+
+      const currentPassword = document.getElementById('currentPassword').value;
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmNewPassword = document.getElementById('confirmNewPassword').value;
+
+      if (!currentPassword) {
+        return showAlert('passwordAlert', 'Please enter your current password.');
+      }
+      if (newPassword.length < 6) {
+        return showAlert('passwordAlert', 'New password must be at least 6 characters.');
+      }
+      if (newPassword !== confirmNewPassword) {
+        return showAlert('passwordAlert', 'New passwords do not match.');
+      }
+
+      changePasswordBtn.disabled = true;
+      changePasswordBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Updating...';
+
+      try {
+        await apiFetch('/users/password', {
+          method: 'PUT',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        passwordForm.reset();
+        showToast('Password updated successfully!');
+        showAlert('passwordAlert', 'Your password has been updated.', 'success');
+      } catch (err) {
+        showAlert('passwordAlert', err.message || 'Failed to update password.');
+      } finally {
+        changePasswordBtn.disabled = false;
+        changePasswordBtn.innerHTML = '<i class="bi bi-shield-lock me-1"></i>Update Password';
+      }
+    });
+  }
 });

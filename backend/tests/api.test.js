@@ -228,4 +228,140 @@ describe('Nexora AI – Full Stack API Test Suite', () => {
     expect(putRes.status).toBe(200);
     expect(putRes.body.user.name).toBe('Alice Updated');
   });
+
+  test('11. AI streaming endpoint streams SSE chunks and saves to MongoDB', async () => {
+    const { token } = await registerAndGetToken();
+
+    const encoder = new TextEncoder();
+    const ssePayload =
+      'data: {"candidates":[{"content":{"parts":[{"text":"Hello "}]}}]}\n\n' +
+      'data: {"candidates":[{"content":{"parts":[{"text":"from stream!"}]}}]}\n\n';
+
+    const mockStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(ssePayload));
+        controller.close();
+      },
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      body: mockStream,
+    });
+
+    const res = await request(app)
+      .post('/api/ai/stream')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ feature: 'generate', text: 'Say hello.' });
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/text\/event-stream/);
+    expect(res.text).toContain('"chunk":"Hello "');
+    expect(res.text).toContain('"chunk":"from stream!"');
+    expect(res.text).toContain('"done":true');
+
+    const historyRes = await request(app)
+      .get('/api/history')
+      .set('Authorization', `Bearer ${token}`);
+    expect(historyRes.body.history).toHaveLength(1);
+    expect(historyRes.body.history[0].aiResponse).toBe('Hello from stream!');
+  });
+
+  test('12. History analytics stats endpoint returns aggregated counts', async () => {
+    const { token } = await registerAndGetToken();
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Summary output.' }] } }],
+      }),
+    });
+
+    await request(app)
+      .post('/api/ai/summarize')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ text: 'First text to summarize.' });
+
+    await request(app)
+      .post('/api/ai/summarize')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ text: 'Second text to summarize.' });
+
+    const statsRes = await request(app)
+      .get('/api/history/stats')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body.totalGenerations).toBe(2);
+    expect(statsRes.body.last7DaysCount).toBe(2);
+    expect(statsRes.body.topFeature).toBe('Text Summarization');
+    expect(statsRes.body.dailyActivity).toHaveLength(7);
+
+    const stats15Res = await request(app)
+      .get('/api/history/stats?days=15')
+      .set('Authorization', `Bearer ${token}`);
+    expect(stats15Res.status).toBe(200);
+    expect(stats15Res.body.dailyActivity).toHaveLength(15);
+  });
+
+  test('13. History favorite toggle works and enforces user ownership', async () => {
+    const userA = await registerAndGetToken({
+      name: 'Fav User A',
+      email: 'fava@example.com',
+      password: 'password123',
+    });
+    const userB = await registerAndGetToken({
+      name: 'Fav User B',
+      email: 'favb@example.com',
+      password: 'password123',
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Favorite test output.' }] } }],
+      }),
+    });
+
+    const aiRes = await request(app)
+      .post('/api/ai/generate')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ text: 'Generate something memorable.' });
+
+    const id = aiRes.body.historyId;
+
+    const favOn = await request(app)
+      .patch(`/api/history/${id}/favorite`)
+      .set('Authorization', `Bearer ${userA.token}`);
+    expect(favOn.status).toBe(200);
+    expect(favOn.body.record.isFavorite).toBe(true);
+
+    const favByB = await request(app)
+      .patch(`/api/history/${id}/favorite`)
+      .set('Authorization', `Bearer ${userB.token}`);
+    expect(favByB.status).toBe(404);
+  });
+
+  test('14. Change password verifies current password and updates hash', async () => {
+    const { token } = await registerAndGetToken();
+
+    const wrongCurr = await request(app)
+      .put('/api/users/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'wrongpassword', newPassword: 'newpassword123' });
+    expect(wrongCurr.status).toBe(401);
+
+    const okRes = await request(app)
+      .put('/api/users/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'password123', newPassword: 'newpassword123' });
+    expect(okRes.status).toBe(200);
+
+    const loginNew = await request(app).post('/api/auth/login').send({
+      email: sampleUser.email,
+      password: 'newpassword123',
+    });
+    expect(loginNew.status).toBe(200);
+    expect(loginNew.body.token).toBeDefined();
+  });
 });

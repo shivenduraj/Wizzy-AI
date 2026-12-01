@@ -2,7 +2,7 @@
  * Nexora AI - AI Workspace Logic
  */
 document.addEventListener('DOMContentLoaded', () => {
-  const { requireAuth, apiFetch, logout, showAlert, clearAlert, showToast, escapeHtml } = window.Nexora;
+  const { API_BASE_URL, getToken, clearAuth, requireAuth, logout, showAlert, clearAlert, showToast, escapeHtml, renderMarkdown } = window.Nexora;
 
   if (!requireAuth()) return;
 
@@ -15,41 +15,79 @@ document.addEventListener('DOMContentLoaded', () => {
       endpoint: '/ai/generate',
       label: 'Enter your prompt or instructions',
       placeholder: 'Write a product launch announcement email for a new AI productivity app...',
+      presets: [
+        {
+          label: 'Launch Email',
+          text: 'Write a concise, engaging product launch announcement email for Nexora AI, an all-in-one AI writing assistant.',
+          transformPrefix: 'Write a concise, engaging product launch announcement email based on the following topic or details:\n\n',
+        },
+        {
+          label: 'Blog Outline',
+          text: 'Create a structured blog post outline with 5 sections on how Generative AI improves software developer productivity.',
+          transformPrefix: 'Create a structured blog post outline with 5 sections about:\n\n',
+        },
+        {
+          label: 'LinkedIn Post',
+          text: 'Write a short LinkedIn post sharing 3 practical tips for writing better AI prompts.',
+          transformPrefix: 'Write a short, engaging LinkedIn post about:\n\n',
+        },
+      ],
     },
     summarize: {
       title: 'Text Summarization',
       endpoint: '/ai/summarize',
       label: 'Paste the text you want to summarize',
       placeholder: 'Paste an article, meeting notes, or lengthy paragraph here...',
+      presets: [
+        { label: 'Meeting Notes', text: 'Summarize these meeting notes into key decisions and action items:\nTeam synced on Q4 launch. Priya will finalize the UI by Friday, Arjun is setting up MongoDB Atlas backups, and QA testing begins Monday morning. Budget approved for cloud hosting.' },
+        { label: 'Tech Article', text: 'Summarize the following in 3 bullet points:\nServerless computing allows developers to build and run applications without managing servers. Cloud providers automatically handle scaling, patching, and capacity planning, charging only for actual compute time used.' },
+      ],
     },
     rewrite: {
       title: 'Content Rewriting',
       endpoint: '/ai/rewrite',
       label: 'Enter the content to rewrite',
       placeholder: 'Paste your draft text here to rewrite it in your chosen tone...',
+      presets: [
+        { label: 'Client Follow-up', text: 'Hey, just checking in on the proposal I sent last week. Let me know if you had a chance to look at it or if you need anything else from us.' },
+        { label: 'Project Update', text: 'We finished the backend APIs and fixed a few bugs in the login page. Now we are starting the final deployment.' },
+      ],
     },
     grammar: {
       title: 'Grammar Correction',
       endpoint: '/ai/grammar',
       label: 'Enter text to check and correct',
       placeholder: 'Paste sentences or paragraphs with potential grammar or spelling mistakes...',
+      presets: [
+        { label: 'Sample Fix', text: 'Yesterday I goes to the office and meet with my team, we was discussing about the new project deadline which are next week.' },
+        { label: 'Email Polish', text: 'Please find attach the report for your review, let me know if there is any questions or changes you wants me to made.' },
+      ],
     },
     ask: {
       title: 'Question Answering',
       endpoint: '/ai/ask',
       label: 'Ask your question',
       placeholder: 'Explain how JSON Web Tokens (JWT) secure REST APIs...',
+      presets: [
+        { label: 'How JWT Works', text: 'Explain how JSON Web Tokens (JWT) work for authentication in a Node.js and Express REST API.' },
+        { label: 'SQL vs NoSQL', text: 'What are the key differences between MongoDB (NoSQL) and PostgreSQL (SQL), and when should I choose each?' },
+      ],
     },
     creative: {
       title: 'Creative Content Generation',
       endpoint: '/ai/creative',
       label: 'Describe your creative idea or topic',
       placeholder: 'Generate 5 catchy brand names and taglines for an eco-friendly coffee startup...',
+      presets: [
+        { label: 'Startup Names', text: 'Generate 5 catchy brand names and taglines for an eco-friendly electric bike delivery startup.' },
+        { label: 'Short Story Hook', text: 'Write an intriguing 1-paragraph opening hook for a sci-fi story about an AI that discovers an old radio signal from Mars.' },
+      ],
     },
   };
 
   let currentFeature = 'generate';
   let lastGeneratedText = '';
+  let lastAppliedPresetText = '';
 
   const pills = document.querySelectorAll('.feature-pill');
   const titleEl = document.getElementById('selectedFeatureTitle');
@@ -62,8 +100,55 @@ document.addEventListener('DOMContentLoaded', () => {
   const clearBtn = document.getElementById('clearBtn');
   const copyBtn = document.getElementById('copyBtn');
   const saveBtn = document.getElementById('saveBtn');
+  const exportMdBtn = document.getElementById('exportMdBtn');
   const outputBox = document.getElementById('outputBox');
   const saveStatusText = document.getElementById('saveStatusText');
+  const presetChips = document.getElementById('presetChips');
+  const uploadDocBtn = document.getElementById('uploadDocBtn');
+  const docFileInput = document.getElementById('docFileInput');
+
+  function renderPresets(presets = []) {
+    if (!presetChips) return;
+    presetChips.innerHTML = presets
+      .map(
+        (preset, idx) => `
+      <button type="button" class="btn btn-outline-nexora btn-sm preset-chip" data-idx="${idx}">
+        <i class="bi bi-lightning-charge me-1"></i>${escapeHtml(preset.label)}
+      </button>
+    `
+      )
+      .join('');
+
+    presetChips.querySelectorAll('.preset-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chosen = presets[Number(btn.dataset.idx)];
+        if (!chosen) return;
+
+        let currentText = inputEl.value.trim();
+
+        // Strip any existing preset transformPrefix so switching presets doesn't stack prefixes
+        for (const p of presets) {
+          const pPrefix = (p.transformPrefix || `${p.label}:`).trim();
+          if (currentText.startsWith(pPrefix)) {
+            currentText = currentText.slice(pPrefix.length).trim();
+            break;
+          }
+        }
+
+        let nextValue = chosen.text;
+        if (currentText && currentText !== lastAppliedPresetText) {
+          const prefix = chosen.transformPrefix || `${chosen.label}:\n\n`;
+          nextValue = `${prefix}${currentText}`;
+        } else {
+          lastAppliedPresetText = chosen.text;
+        }
+
+        inputEl.value = nextValue.slice(0, 5000);
+        charCountEl.textContent = `${inputEl.value.length} / 5000`;
+        inputEl.focus();
+      });
+    });
+  }
 
   function selectFeature(key) {
     if (!FEATURES[key]) key = 'generate';
@@ -78,14 +163,13 @@ document.addEventListener('DOMContentLoaded', () => {
     labelEl.textContent = cfg.label;
     inputEl.placeholder = cfg.placeholder;
     toneContainer.classList.toggle('d-none', key !== 'rewrite');
+    renderPresets(cfg.presets);
   }
 
-  // Initialize from URL ?feature=...
+  // Initialize from URL ?feature=... or default to 'generate'
   const urlParams = new URLSearchParams(window.location.search);
   const initialFeature = urlParams.get('feature');
-  if (initialFeature && FEATURES[initialFeature]) {
-    selectFeature(initialFeature);
-  }
+  selectFeature(initialFeature && FEATURES[initialFeature] ? initialFeature : 'generate');
 
   pills.forEach((pill) => {
     pill.addEventListener('click', () => selectFeature(pill.dataset.feature));
@@ -97,9 +181,64 @@ document.addEventListener('DOMContentLoaded', () => {
 
   clearBtn.addEventListener('click', () => {
     inputEl.value = '';
+    lastAppliedPresetText = '';
+    if (docFileInput) docFileInput.value = '';
     charCountEl.textContent = '0 / 5000';
     clearAlert('workspaceAlert');
   });
+
+  if (uploadDocBtn && docFileInput) {
+    uploadDocBtn.addEventListener('click', () => docFileInput.click());
+
+    docFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      clearAlert('workspaceAlert');
+
+      try {
+        let extracted = '';
+        if (file.name.toLowerCase().endsWith('.pdf')) {
+          if (!window.pdfjsLib) {
+            throw new Error('PDF parser is still loading. Please try again in a moment.');
+          }
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const pages = [];
+          for (let p = 1; p <= Math.min(pdf.numPages, 15); p += 1) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            pages.push(content.items.map((item) => item.str).join(' '));
+          }
+          extracted = pages.join('\n\n').trim();
+        } else {
+          extracted = (await file.text()).trim();
+        }
+
+        if (!extracted) {
+          throw new Error('No readable text found in the uploaded file.');
+        }
+
+        const truncated = extracted.length > 5000;
+        const finalText = extracted.slice(0, 5000);
+        inputEl.value = currentFeature === 'ask'
+          ? `Question: Summarize the key points of this document.\n\nDocument (${file.name}):\n${finalText}`.slice(0, 5000)
+          : finalText;
+        lastAppliedPresetText = '';
+        charCountEl.textContent = `${inputEl.value.length} / 5000`;
+        showToast(
+          truncated
+            ? `Loaded "${file.name}" (trimmed to 5000 chars).`
+            : `Loaded "${file.name}" (${inputEl.value.length} chars).`
+        );
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Failed to read uploaded file.');
+      } finally {
+        docFileInput.value = '';
+      }
+    });
+  }
 
   generateBtn.addEventListener('click', async () => {
     clearAlert('workspaceAlert');
@@ -112,36 +251,95 @@ document.addEventListener('DOMContentLoaded', () => {
       return showAlert('workspaceAlert', 'Input exceeds the 5000 character limit.');
     }
 
-    const cfg = FEATURES[currentFeature];
-    const payload = { text };
+    const payload = { feature: currentFeature, text };
     if (currentFeature === 'rewrite') {
       payload.tone = toneSelect.value;
     }
 
     generateBtn.disabled = true;
-    generateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating...';
+    generateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Streaming...';
     copyBtn.disabled = true;
     saveBtn.disabled = true;
+    if (exportMdBtn) exportMdBtn.disabled = true;
+    lastGeneratedText = '';
 
     outputBox.innerHTML = `
       <div class="ai-loading-pulse">
         <div class="spinner-border text-primary" role="status"></div>
-        <span>Nexora AI is processing your request...</span>
+        <span>Nexora AI is connecting...</span>
       </div>
     `;
 
     try {
-      const data = await apiFetch(cfg.endpoint, {
+      const response = await fetch(`${API_BASE_URL}/ai/stream`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${getToken()}`,
+        },
         body: JSON.stringify(payload),
       });
 
-      lastGeneratedText = data.response || '';
-      outputBox.textContent = lastGeneratedText;
+      if (response.status === 401) {
+        clearAuth();
+        window.location.href = 'login.html?expired=1';
+        return;
+      }
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || `Request failed with status ${response.status}`);
+      }
+
+      if (!response.body || typeof response.body.getReader !== 'function') {
+        throw new Error('Streaming is not supported in this browser.');
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let streamCompleted = false;
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const events = buffer.split('\n\n');
+        buffer = events.pop() || '';
+
+        for (const evt of events) {
+          const line = evt.trim();
+          if (!line.startsWith('data:')) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr) continue;
+
+          const parsed = JSON.parse(jsonStr);
+          if (parsed.error) {
+            throw new Error(parsed.error);
+          }
+          if (parsed.chunk) {
+            lastGeneratedText += parsed.chunk;
+            outputBox.innerHTML = renderMarkdown(lastGeneratedText);
+            outputBox.scrollTop = outputBox.scrollHeight;
+          }
+          if (parsed.done) {
+            streamCompleted = true;
+          }
+        }
+      }
+
+      if (!lastGeneratedText.trim()) {
+        throw new Error('AI returned an empty response.');
+      }
+
       copyBtn.disabled = false;
       saveBtn.disabled = false;
+      if (exportMdBtn) exportMdBtn.disabled = false;
       saveStatusText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Saved to your history.';
-      showToast('Response generated and saved!');
+      if (streamCompleted) {
+        showToast('Response generated and saved!');
+      }
     } catch (err) {
       outputBox.innerHTML = `
         <div class="text-danger text-center py-5">
@@ -179,4 +377,22 @@ document.addEventListener('DOMContentLoaded', () => {
     URL.revokeObjectURL(url);
     showToast('Downloaded response as text file!');
   });
+
+  if (exportMdBtn) {
+    exportMdBtn.addEventListener('click', () => {
+      if (!lastGeneratedText) return;
+      const featureTitle = FEATURES[currentFeature]?.title || 'Nexora AI';
+      const mdContent = `# ${featureTitle}\n\n## Prompt\n${inputEl.value.trim()}\n\n## AI Response\n${lastGeneratedText}\n`;
+      const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nexora-${currentFeature}-${Date.now()}.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Exported response as Markdown (.md)!');
+    });
+  }
 });

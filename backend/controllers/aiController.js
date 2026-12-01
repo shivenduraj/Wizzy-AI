@@ -1,7 +1,22 @@
 const AIHistory = require('../models/AIHistory');
-const { generateAIResponse } = require('../services/aiService');
+const { generateAIResponse, streamAIResponse } = require('../services/aiService');
 
 const MAX_INPUT_LENGTH = 5000;
+
+const FEATURE_MAP = {
+  generate: 'AI Text Generation',
+  summarize: 'Text Summarization',
+  rewrite: 'Content Rewriting',
+  grammar: 'Grammar Correction',
+  ask: 'Question Answering',
+  creative: 'Creative Content Generation',
+  'AI Text Generation': 'AI Text Generation',
+  'Text Summarization': 'Text Summarization',
+  'Content Rewriting': 'Content Rewriting',
+  'Grammar Correction': 'Grammar Correction',
+  'Question Answering': 'Question Answering',
+  'Creative Content Generation': 'Creative Content Generation',
+};
 
 /**
  * Shared handler for all AI endpoints: validates input, calls AI provider, stores history.
@@ -48,6 +63,59 @@ const correctGrammar = (req, res, next) => handleAIFeature(req, res, next, 'Gram
 const askQuestion = (req, res, next) => handleAIFeature(req, res, next, 'Question Answering');
 const generateCreative = (req, res, next) => handleAIFeature(req, res, next, 'Creative Content Generation');
 
+/**
+ * POST /api/ai/stream
+ * Streams AI response chunks via Server-Sent Events (SSE) and persists history on completion.
+ */
+async function streamAIFeature(req, res) {
+  const { feature, text, tone } = req.body || {};
+  const resolvedFeature = FEATURE_MAP[feature] || 'AI Text Generation';
+
+  if (!text || typeof text !== 'string' || text.trim().length === 0) {
+    return res.status(400).json({ message: 'Input text is required and cannot be empty.' });
+  }
+
+  const trimmedInput = text.trim();
+  if (trimmedInput.length > MAX_INPUT_LENGTH) {
+    return res.status(400).json({
+      message: `Input text exceeds the maximum allowed length of ${MAX_INPUT_LENGTH} characters.`,
+    });
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  if (typeof res.flushHeaders === 'function') {
+    res.flushHeaders();
+  }
+
+  try {
+    const fullResponse = await streamAIResponse(resolvedFeature, trimmedInput, { tone }, (chunk) => {
+      res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
+    });
+
+    const record = await AIHistory.create({
+      userId: req.user._id,
+      feature: resolvedFeature,
+      userInput: trimmedInput,
+      aiResponse: fullResponse,
+    });
+
+    res.write(
+      `data: ${JSON.stringify({
+        done: true,
+        feature: resolvedFeature,
+        historyId: record._id,
+        createdAt: record.createdAt,
+      })}\n\n`
+    );
+    return res.end();
+  } catch (err) {
+    res.write(`data: ${JSON.stringify({ error: err.message || 'AI streaming failed.' })}\n\n`);
+    return res.end();
+  }
+}
+
 module.exports = {
   generateText,
   summarizeText,
@@ -55,4 +123,5 @@ module.exports = {
   correctGrammar,
   askQuestion,
   generateCreative,
+  streamAIFeature,
 };
