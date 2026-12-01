@@ -88,9 +88,10 @@ async function changePassword(req, res, next) {
     }
 
     user.password = newPassword;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
-    return res.status(200).json({ message: 'Password updated successfully.' });
+    return res.status(200).json({ message: 'Password updated successfully. Please log in again if needed.' });
   } catch (err) {
     return next(err);
   }

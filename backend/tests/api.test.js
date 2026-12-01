@@ -11,6 +11,7 @@ process.env.GEMINI_API_KEY = 'test_gemini_key';
 const app = require('../server');
 const User = require('../models/User');
 const AIHistory = require('../models/AIHistory');
+const { authorize } = require('../middleware/authMiddleware');
 
 let mongoServer;
 
@@ -571,5 +572,58 @@ describe('Nexora AI – Full Stack API Test Suite', () => {
       .get('/api/history')
       .set('Authorization', `Bearer ${token}`);
     expect(historyRes.body.history[0].feature).toBe('Image Analysis');
+  });
+
+  test('21. Server-side logout revokes active JWT token', async () => {
+    const { token } = await registerAndGetToken();
+
+    const beforeLogout = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+    expect(beforeLogout.status).toBe(200);
+
+    const logoutRes = await request(app)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${token}`);
+    expect(logoutRes.status).toBe(200);
+
+    const afterLogout = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+    expect(afterLogout.status).toBe(401);
+  });
+
+  test('22. Password change revokes previously issued JWT tokens', async () => {
+    const { token } = await registerAndGetToken();
+
+    const changeRes = await request(app)
+      .put('/api/users/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'password123', newPassword: 'newpassword123' });
+    expect(changeRes.status).toBe(200);
+
+    const oldTokenRes = await request(app)
+      .get('/api/users/profile')
+      .set('Authorization', `Bearer ${token}`);
+    expect(oldTokenRes.status).toBe(401);
+  });
+
+  test('23. Mass-assignment role escalation is blocked and authorize() enforces RBAC', async () => {
+    const regRes = await request(app).post('/api/auth/register').send({
+      name: 'Role Tester',
+      email: 'roletester@example.com',
+      password: 'password123',
+      role: 'admin',
+    });
+    expect(regRes.status).toBe(201);
+    expect(regRes.body.user.role).toBe('user');
+
+    const mockReq = { user: { role: 'user' } };
+    const mockRes = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+    const nextFn = jest.fn();
+
+    authorize('admin')(mockReq, mockRes, nextFn);
+    expect(mockRes.status).toHaveBeenCalledWith(403);
+    expect(nextFn).not.toHaveBeenCalled();
   });
 });
