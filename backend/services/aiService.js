@@ -152,7 +152,7 @@ async function callOpenAI(prompt) {
       body: JSON.stringify({
         model,
         messages: [
-          { role: 'system', content: 'You are Nexora AI, a helpful and concise assistant.' },
+          { role: 'system', content: 'You are Wizzy AI, a helpful and concise assistant.' },
           { role: 'user', content: prompt },
         ],
         temperature: 0.7,
@@ -373,7 +373,7 @@ async function streamChatResponse(messages, onChunk) {
         candidates[i],
         apiKey,
         onChunk,
-        'You are Nexora AI, a helpful, concise, and accurate assistant.'
+        'You are Wizzy AI, a helpful, concise, and accurate assistant.'
       );
     } catch (err) {
       lastError = err;

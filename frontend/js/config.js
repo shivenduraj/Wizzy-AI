@@ -1,9 +1,9 @@
 /**
- * Nexora AI - Frontend Configuration & Shared Utilities
+ * Wizzy AI - Frontend Configuration & Shared Utilities
  * Update PRODUCTION_API_URL with your deployed Render backend URL before deploying to Vercel/Netlify.
  */
 (function (window) {
-  const PRODUCTION_API_URL = 'https://nexora-ai-backend.onrender.com/api';
+  const PRODUCTION_API_URL = 'https://wizzy-ai-backend.onrender.com/api';
 
   const isLocal =
     window.location.hostname === 'localhost' ||
@@ -13,9 +13,9 @@
   const API_BASE_URL =
     window.NEXORA_API_URL || (isLocal ? 'http://localhost:5050/api' : PRODUCTION_API_URL);
 
-  const TOKEN_KEY = 'nexora_token';
-  const USER_KEY = 'nexora_user';
-  const THEME_KEY = 'nexora_theme';
+  const TOKEN_KEY = 'wizzy_token';
+  const USER_KEY = 'wizzy_user';
+  const THEME_KEY = 'wizzy_theme';
 
   function applyTheme(theme) {
     const resolved = theme === 'light' ? 'light' : 'dark';
@@ -41,7 +41,7 @@
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
       toggleBtn.id = 'themeToggleBtn';
-      toggleBtn.className = 'btn btn-outline-nexora btn-sm';
+      toggleBtn.className = 'btn btn-outline-wizzy btn-sm';
       toggleBtn.innerHTML = currentTheme === 'light' ? '<i class="bi bi-moon-stars"></i>' : '<i class="bi bi-sun"></i>';
       toggleBtn.title = currentTheme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
       toggleBtn.addEventListener('click', () => {
@@ -231,10 +231,10 @@
   }
 
   function showToast(message, type = 'success') {
-    let container = document.getElementById('nexora-toast-container');
+    let container = document.getElementById('wizzy-toast-container');
     if (!container) {
       container = document.createElement('div');
-      container.id = 'nexora-toast-container';
+      container.id = 'wizzy-toast-container';
       container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
       container.style.zIndex = '1080';
       document.body.appendChild(container);
@@ -256,7 +256,7 @@
     toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
   }
 
-  window.Nexora = {
+  window.Wizzy = {
     API_BASE_URL,
     getToken,
     setAuth,

@@ -1,6 +1,6 @@
-# Nexora AI – Intelligent Full Stack Web Application
+# Wizzy AI – Intelligent Full Stack Web Application
 
-Nexora AI is a full-stack, AI-enabled web platform built with **HTML5, CSS3, JavaScript, Bootstrap 5**, **Node.js, Express.js**, **MongoDB & Mongoose**, **JWT Authentication**, and **Google Gemini / OpenAI Generative AI APIs**.
+Wizzy AI is a full-stack, AI-enabled web platform built with **HTML5, CSS3, JavaScript, Bootstrap 5**, **Node.js, Express.js**, **MongoDB & Mongoose**, **JWT Authentication**, and **Google Gemini / OpenAI Generative AI APIs**.
 
 ---
 
@@ -20,7 +20,7 @@ Nexora AI is a full-stack, AI-enabled web platform built with **HTML5, CSS3, Jav
 
 ## Project Structure
 ```text
-Nexora-AI/
+Wizzy-AI/
 ├── frontend/
 │   ├── index.html
 │   ├── register.html

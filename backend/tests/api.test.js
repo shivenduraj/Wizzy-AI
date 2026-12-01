@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
-process.env.JWT_SECRET = 'test_jwt_secret_key_for_nexora';
+process.env.JWT_SECRET = 'test_jwt_secret_key_for_wizzy';
 process.env.JWT_EXPIRES_IN = '1h';
 process.env.AI_PROVIDER = 'gemini';
 process.env.GEMINI_API_KEY = 'test_gemini_key';
@@ -33,7 +33,7 @@ beforeEach(async () => {
   jest.restoreAllMocks();
 });
 
-describe('Nexora AI – Full Stack API Test Suite', () => {
+describe('Wizzy AI – Full Stack API Test Suite', () => {
   const sampleUser = {
     name: 'Alice Johnson',
     email: 'alice@example.com',
