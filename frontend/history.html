@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>History – Nexora AI</title>
+  <title>History – Wizzy AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -12,11 +12,11 @@
   <link href="css/style.css?v=20261201z" rel="stylesheet" />
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg nexora-navbar sticky-top">
+  <nav class="navbar navbar-expand-lg wizzy-navbar sticky-top">
     <div class="container">
       <a class="navbar-brand d-flex align-items-center gap-2" href="dashboard.html">
         <span class="brand-icon"><i class="bi bi-stars"></i></span>
-        <span class="brand-logo">Nexora AI</span>
+        <span class="brand-logo">Wizzy AI</span>
       </a>
       <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#appNav">
         <span class="navbar-toggler-icon"></span>
@@ -63,7 +63,7 @@
     <div id="historyAlert"></div>
 
     <!-- Bulk Actions & Export Toolbar -->
-    <div class="nexora-card p-2 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" id="historyToolbar">
+    <div class="wizzy-card p-2 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" id="historyToolbar">
       <div class="d-flex align-items-center gap-3">
         <div class="form-check mb-0">
           <input class="form-check-input" type="checkbox" id="selectAllCheckbox" />
@@ -77,7 +77,7 @@
         </button>
       </div>
       <div class="d-flex gap-2">
-        <button type="button" id="exportJsonBtn" class="btn btn-outline-nexora btn-sm">
+        <button type="button" id="exportJsonBtn" class="btn btn-outline-wizzy btn-sm">
           <i class="bi bi-filetype-json me-1"></i>Export JSON
         </button>
         <button type="button" id="exportCsvBtn" class="btn btn-outline-info btn-sm">
@@ -96,7 +96,7 @@
   <!-- Detail Modal -->
   <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content nexora-modal">
+      <div class="modal-content wizzy-modal">
         <div class="modal-header">
           <div>
             <span class="badge badge-feature mb-1" id="modalFeature"></span>
@@ -115,7 +115,7 @@
           <button type="button" class="btn btn-outline-primary btn-sm" id="modalRerunBtn">
             <i class="bi bi-arrow-clockwise me-1"></i>Re-run in Workspace
           </button>
-          <button type="button" class="btn btn-outline-nexora btn-sm" id="modalCopyBtn">
+          <button type="button" class="btn btn-outline-wizzy btn-sm" id="modalCopyBtn">
             <i class="bi bi-clipboard me-1"></i>Copy Response
           </button>
           <button type="button" class="btn btn-outline-info btn-sm" id="modalExportMdBtn">
@@ -127,8 +127,8 @@
     </div>
   </div>
 
-  <footer class="nexora-footer">
-    <div class="container text-center">Nexora AI &bull; Intelligent Full Stack Web Application</div>
+  <footer class="wizzy-footer">
+    <div class="container text-center">Wizzy AI &bull; Intelligent Full Stack Web Application</div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

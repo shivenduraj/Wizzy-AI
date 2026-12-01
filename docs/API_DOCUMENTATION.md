@@ -1,4 +1,4 @@
-# Nexora AI – REST API Documentation
+# Wizzy AI – REST API Documentation
 
 Base URL (Local): `http://localhost:5000/api`  
 Base URL (Production): `https://<your-render-service>.onrender.com/api`
@@ -11,7 +11,7 @@ All private endpoints require the header:
 ## 1. Health Check
 - **GET `/api/health`**
   - **Auth:** Public
-  - **Response (`200 OK`):** `{ "status": "ok", "service": "Nexora AI Backend", "timestamp": "..." }`
+  - **Response (`200 OK`):** `{ "status": "ok", "service": "Wizzy AI Backend", "timestamp": "..." }`
 
 ---
 

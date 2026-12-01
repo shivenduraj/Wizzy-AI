@@ -1,8 +1,8 @@
 /**
- * Nexora AI - Dashboard Logic
+ * Wizzy AI - Dashboard Logic
  */
 document.addEventListener('DOMContentLoaded', async () => {
-  const { requireAuth, apiFetch, getStoredUser, setAuth, getToken, logout, escapeHtml, formatDate } = window.Nexora;
+  const { requireAuth, apiFetch, getStoredUser, setAuth, getToken, logout, escapeHtml, formatDate } = window.Wizzy;
 
   if (!requireAuth()) return;
 
@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td class="text-secondary text-truncate" style="max-width: 320px;">${escapeHtml(item.userInput)}</td>
                 <td class="small text-secondary text-nowrap">${formatDate(item.createdAt)}</td>
                 <td class="text-end">
-                  <a href="history.html" class="btn btn-outline-nexora btn-sm">View</a>
+                  <a href="history.html" class="btn btn-outline-wizzy btn-sm">View</a>
                 </td>
               </tr>
             `
@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           return `
             <div class="d-flex flex-column align-items-center flex-grow-1" style="min-width: ${compact ? '18px' : '32px'};" title="${escapeHtml(day.date)}: ${day.count}">
               <span class="small text-secondary mb-1" style="font-size: 0.7rem;">${day.count > 0 || !compact ? day.count : ''}</span>
-              <div style="width: 100%; max-width: ${compact ? '14px' : '34px'}; height: ${heightPx}px; border-radius: 6px; background: var(--nexora-gradient); opacity: ${day.count === 0 ? 0.25 : 0.95};"></div>
+              <div style="width: 100%; max-width: ${compact ? '14px' : '34px'}; height: ${heightPx}px; border-radius: 6px; background: var(--wizzy-gradient); opacity: ${day.count === 0 ? 0.25 : 0.95};"></div>
               <span class="small text-secondary mt-1 text-nowrap" style="font-size: 0.68rem;">${showLabel ? escapeHtml(day.label) : '&nbsp;'}</span>
             </div>
           `;
@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                   <span class="text-secondary text-nowrap">${item.count} (${pct}%)</span>
                 </div>
                 <div class="progress" style="height: 5px; background: rgba(148,163,184,0.14);">
-                  <div class="progress-bar" style="width: ${pct}%; background: var(--nexora-gradient);"></div>
+                  <div class="progress-bar" style="width: ${pct}%; background: var(--wizzy-gradient);"></div>
                 </div>
               </div>
             `;

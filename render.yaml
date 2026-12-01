@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: nexora-ai-backend
+    name: wizzy-ai-backend
     env: node
     rootDir: backend
     buildCommand: npm install

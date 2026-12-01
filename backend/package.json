@@ -1,7 +1,7 @@
 {
-  "name": "nexora-ai-backend",
+  "name": "wizzy-ai-backend",
   "version": "1.0.0",
-  "description": "Nexora AI - Node.js, Express, MongoDB, and Generative AI Backend",
+  "description": "Wizzy AI - Node.js, Express, MongoDB, and Generative AI Backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

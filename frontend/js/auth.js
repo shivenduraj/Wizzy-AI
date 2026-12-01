@@ -1,8 +1,8 @@
 /**
- * Nexora AI - Authentication Logic (Login & Register)
+ * Wizzy AI - Authentication Logic (Login & Register)
  */
 document.addEventListener('DOMContentLoaded', () => {
-  const { redirectIfAuthenticated, apiFetch, setAuth, showAlert, clearAlert } = window.Nexora;
+  const { redirectIfAuthenticated, apiFetch, setAuth, showAlert, clearAlert } = window.Wizzy;
 
   // Redirect already authenticated users on login/register pages only
   const isResetPage = Boolean(document.getElementById('resetPasswordForm'));

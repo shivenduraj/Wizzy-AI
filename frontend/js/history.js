@@ -1,8 +1,8 @@
 /**
- * Nexora AI - History Page Logic
+ * Wizzy AI - History Page Logic
  */
 document.addEventListener('DOMContentLoaded', () => {
-  const { requireAuth, apiFetch, logout, showAlert, showToast, escapeHtml, renderMarkdown, formatDate } = window.Nexora;
+  const { requireAuth, apiFetch, logout, showAlert, showToast, escapeHtml, renderMarkdown, formatDate } = window.Wizzy;
 
   if (!requireAuth()) return;
 
@@ -66,10 +66,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (filteredHistory.length === 0) {
       historyList.innerHTML = `
         <div class="col-12">
-          <div class="nexora-card p-5 text-center text-secondary">
+          <div class="wizzy-card p-5 text-center text-secondary">
             <i class="bi bi-clock-history fs-1 d-block mb-2 opacity-50"></i>
             <p class="mb-2">No history records match your filter.</p>
-            <a href="workspace.html" class="btn btn-nexora btn-sm">Create New Generation</a>
+            <a href="workspace.html" class="btn btn-wizzy btn-sm">Create New Generation</a>
           </div>
         </div>
       `;
@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .map(
         (item) => `
       <div class="col-md-6">
-        <div class="nexora-card p-4 h-100 d-flex flex-column">
+        <div class="wizzy-card p-4 h-100 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-start mb-2">
             <div class="d-flex align-items-center gap-2">
               <input type="checkbox" class="form-check-input history-select-cb" data-id="${item._id}" ${selectedIds.has(item._id) ? 'checked' : ''} />
@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <button class="btn btn-outline-primary btn-sm rerun-btn" data-id="${item._id}" title="Re-run in AI Workspace">
               <i class="bi bi-arrow-clockwise me-1"></i>Re-run
             </button>
-            <button class="btn btn-outline-nexora btn-sm view-btn" data-id="${item._id}">
+            <button class="btn btn-outline-wizzy btn-sm view-btn" data-id="${item._id}">
               <i class="bi bi-eye me-1"></i>View
             </button>
             <button class="btn btn-outline-danger btn-sm delete-btn" data-id="${item._id}">
@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const record = allHistory.find((item) => item._id === btn.dataset.id);
         if (!record) return;
         sessionStorage.setItem(
-          'nexora_rerun',
+          'wizzy_rerun',
           JSON.stringify({ feature: record.feature, text: record.userInput })
         );
         window.location.href = 'workspace.html';
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (filteredHistory.length === 0) return showToast('No records to export.', 'warning');
       downloadFile(
         JSON.stringify(filteredHistory, null, 2),
-        `nexora-history-${Date.now()}.json`,
+        `wizzy-history-${Date.now()}.json`,
         'application/json;charset=utf-8'
       );
       showToast(`Exported ${filteredHistory.length} record(s) as JSON!`);
@@ -277,7 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
           csvEscape(item.aiResponse),
         ].join(',')
       );
-      downloadFile([header, ...rows].join('\n'), `nexora-history-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+      downloadFile([header, ...rows].join('\n'), `wizzy-history-${Date.now()}.csv`, 'text/csv;charset=utf-8');
       showToast(`Exported ${filteredHistory.length} record(s) as CSV!`);
     });
   }
@@ -285,7 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('modalRerunBtn')?.addEventListener('click', () => {
     if (!activeModalRecord) return;
     sessionStorage.setItem(
-      'nexora_rerun',
+      'wizzy_rerun',
       JSON.stringify({ feature: activeModalRecord.feature, text: activeModalRecord.userInput })
     );
     window.location.href = 'workspace.html';
@@ -306,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const mdContent = `# ${activeModalRecord.feature}\n\n**Date:** ${formatDate(activeModalRecord.createdAt)}\n\n## Prompt\n${activeModalRecord.userInput}\n\n## AI Response\n${activeModalRecord.aiResponse}\n`;
     downloadFile(
       mdContent,
-      `nexora-${activeModalRecord.feature.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.md`,
+      `wizzy-${activeModalRecord.feature.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.md`,
       'text/markdown;charset=utf-8'
     );
     showToast('Exported as Markdown (.md)!');

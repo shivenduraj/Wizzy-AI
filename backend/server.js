@@ -42,7 +42,7 @@ app.use(express.json({ limit: '6mb' }));
 app.get('/api/health', (_req, res) => {
   res.status(200).json({
     status: 'ok',
-    service: 'Nexora AI Backend',
+    service: 'Wizzy AI Backend',
     timestamp: new Date().toISOString(),
   });
 });
@@ -64,7 +64,7 @@ if (require.main === module) {
   connectDatabase()
     .then(() => {
       app.listen(PORT, () => {
-        console.log(`Nexora AI backend running on port ${PORT}`);
+        console.log(`Wizzy AI backend running on port ${PORT}`);
       });
     })
     .catch((err) => {

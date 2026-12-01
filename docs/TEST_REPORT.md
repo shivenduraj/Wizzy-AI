@@ -1,4 +1,4 @@
-# Nexora AI – Functional & Security Test Report
+# Wizzy AI – Functional & Security Test Report
 
 ## Automated Test Suite (Jest + Supertest + MongoDB Memory Server)
 

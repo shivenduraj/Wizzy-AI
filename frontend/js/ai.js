@@ -1,8 +1,8 @@
 /**
- * Nexora AI - AI Workspace Logic
+ * Wizzy AI - AI Workspace Logic
  */
 document.addEventListener('DOMContentLoaded', () => {
-  const { API_BASE_URL, apiFetch, getToken, clearAuth, requireAuth, logout, showAlert, clearAlert, showToast, escapeHtml, renderMarkdown } = window.Nexora;
+  const { API_BASE_URL, apiFetch, getToken, clearAuth, requireAuth, logout, showAlert, clearAlert, showToast, escapeHtml, renderMarkdown } = window.Wizzy;
 
   if (!requireAuth()) return;
 
@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
       presets: [
         {
           label: 'Launch Email',
-          text: 'Write a concise, engaging product launch announcement email for Nexora AI, an all-in-one AI writing assistant.',
+          text: 'Write a concise, engaging product launch announcement email for Wizzy AI, an all-in-one AI writing assistant.',
           transformPrefix: 'Write a concise, engaging product launch announcement email based on the following topic or details:\n\n',
         },
         {
@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const builtInHtml = presets
       .map(
         (preset, idx) => `
-      <button type="button" class="btn btn-outline-nexora btn-sm preset-chip" data-idx="${idx}">
+      <button type="button" class="btn btn-outline-wizzy btn-sm preset-chip" data-idx="${idx}">
         <i class="bi bi-lightning-charge me-1"></i>${escapeHtml(preset.label)}
       </button>
     `
@@ -319,10 +319,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialFeature = urlParams.get('feature');
-  const rerunRaw = sessionStorage.getItem('nexora_rerun');
+  const rerunRaw = sessionStorage.getItem('wizzy_rerun');
 
   if (rerunRaw) {
-    sessionStorage.removeItem('nexora_rerun');
+    sessionStorage.removeItem('wizzy_rerun');
     try {
       const rerun = JSON.parse(rerunRaw);
       const mapped = FEATURE_REVERSE_MAP[rerun.feature] || rerun.feature || 'generate';
@@ -510,7 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
       outputBox.innerHTML = `
         <div class="ai-loading-pulse">
           <div class="spinner-border text-primary" role="status"></div>
-          <span>Nexora Vision AI is analyzing your image...</span>
+          <span>Wizzy Vision AI is analyzing your image...</span>
         </div>
       `;
       try {
@@ -581,7 +581,7 @@ document.addEventListener('DOMContentLoaded', () => {
       outputBox.innerHTML = `
         <div class="ai-loading-pulse">
           <div class="spinner-border text-primary" role="status"></div>
-          <span>Nexora AI is connecting...</span>
+          <span>Wizzy AI is connecting...</span>
         </div>
       `;
     }
@@ -699,7 +699,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nexora-${currentFeature}-${Date.now()}.txt`;
+    a.download = `wizzy-${currentFeature}-${Date.now()}.txt`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -710,13 +710,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (exportMdBtn) {
     exportMdBtn.addEventListener('click', () => {
       if (!lastGeneratedText) return;
-      const featureTitle = FEATURES[currentFeature]?.title || 'Nexora AI';
+      const featureTitle = FEATURES[currentFeature]?.title || 'Wizzy AI';
       const mdContent = `# ${featureTitle}\n\n## Prompt\n${inputEl.value.trim()}\n\n## AI Response\n${lastGeneratedText}\n`;
       const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `nexora-${currentFeature}-${Date.now()}.md`;
+      a.download = `wizzy-${currentFeature}-${Date.now()}.md`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -750,7 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       recognition.onstart = () => {
         isListening = true;
-        voiceInputBtn.classList.remove('btn-outline-nexora');
+        voiceInputBtn.classList.remove('btn-outline-wizzy');
         voiceInputBtn.classList.add('btn-danger');
         voiceInputBtn.innerHTML = '<i class="bi bi-mic-fill"></i>';
         showToast('Listening... speak your prompt.');
@@ -774,7 +774,7 @@ document.addEventListener('DOMContentLoaded', () => {
       recognition.onend = () => {
         isListening = false;
         voiceInputBtn.classList.remove('btn-danger');
-        voiceInputBtn.classList.add('btn-outline-nexora');
+        voiceInputBtn.classList.add('btn-outline-wizzy');
         voiceInputBtn.innerHTML = '<i class="bi bi-mic"></i>';
       };
 

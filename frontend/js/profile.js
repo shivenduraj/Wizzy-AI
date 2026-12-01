@@ -1,8 +1,8 @@
 /**
- * Nexora AI - Profile Page Logic
+ * Wizzy AI - Profile Page Logic
  */
 document.addEventListener('DOMContentLoaded', async () => {
-  const { requireAuth, apiFetch, setAuth, getToken, logout, showAlert, clearAlert, showToast, formatDate } = window.Nexora;
+  const { requireAuth, apiFetch, setAuth, getToken, logout, showAlert, clearAlert, showToast, formatDate } = window.Wizzy;
 
   if (!requireAuth()) return;
 
