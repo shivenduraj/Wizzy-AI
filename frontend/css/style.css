@@ -250,8 +250,14 @@ a {
 
 .form-select.form-select-sm,
 .input-group-sm > .form-select {
-  padding: 0.3rem 2rem 0.3rem 0.65rem;
+  padding: 0.15rem 2rem 0.15rem 0.65rem;
   font-size: 0.85rem;
+  height: 31px;
+  min-height: 31px;
+  max-height: 31px;
+  line-height: 27px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .form-control:focus,
