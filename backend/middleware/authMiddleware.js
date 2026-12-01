@@ -27,6 +27,10 @@ async function protect(req, res, next) {
       return res.status(401).json({ message: 'User belonging to this token no longer exists.' });
     }
 
+    if (typeof decoded.tv === 'number' && decoded.tv !== (user.tokenVersion || 0)) {
+      return res.status(401).json({ message: 'Session has been revoked. Please log in again.' });
+    }
+
     req.user = user;
     return next();
   } catch (err) {
@@ -40,4 +44,19 @@ async function protect(req, res, next) {
   }
 }
 
-module.exports = { protect };
+/**
+ * Role-based authorization middleware.
+ */
+function authorize(...allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ message: 'Authentication required.' });
+    }
+    if (!allowedRoles.includes(req.user.role || 'user')) {
+      return res.status(403).json({ message: 'Access denied. Insufficient permissions.' });
+    }
+    return next();
+  };
+}
+
+module.exports = { protect, authorize };

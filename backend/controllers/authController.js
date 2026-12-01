@@ -2,8 +2,8 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-function signToken(userId) {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+function signToken(user) {
+  return jwt.sign({ id: user._id, tv: user.tokenVersion || 0, role: user.role || 'user' }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
 }
@@ -13,6 +13,7 @@ function sanitizeUser(user) {
     id: user._id,
     name: user.name,
     email: user.email,
+    role: user.role || 'user',
     createdAt: user.createdAt,
   };
 }
@@ -44,9 +45,10 @@ async function register(req, res, next) {
       name: name.trim(),
       email: normalizedEmail,
       password,
+      role: 'user',
     });
 
-    const token = signToken(user._id);
+    const token = signToken(user);
     return res.status(201).json({
       message: 'Registration successful.',
       token,
@@ -75,7 +77,7 @@ async function login(req, res, next) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
-    const token = signToken(user._id);
+    const token = signToken(user);
     return res.status(200).json({
       message: 'Login successful.',
       token,
@@ -161,6 +163,7 @@ async function resetPassword(req, res, next) {
     }
 
     user.password = password;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();
@@ -171,4 +174,17 @@ async function resetPassword(req, res, next) {
   }
 }
 
-module.exports = { register, login, getMe, forgotPassword, resetPassword };
+/**
+ * POST /api/auth/logout
+ * Revokes all active JWTs for the authenticated user by incrementing tokenVersion.
+ */
+async function logoutUser(req, res, next) {
+  try {
+    await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } });
+    return res.status(200).json({ message: 'Logged out successfully.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { register, login, getMe, forgotPassword, resetPassword, logoutUser };

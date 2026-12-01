@@ -75,7 +75,18 @@
     localStorage.removeItem(USER_KEY);
   }
 
-  function logout() {
+  async function logout() {
+    const token = getToken();
+    if (token) {
+      try {
+        await fetch(`${API_BASE_URL}/auth/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // Proceed with client-side cleanup even if network fails
+      }
+    }
     clearAuth();
     window.location.href = 'login.html';
   }
