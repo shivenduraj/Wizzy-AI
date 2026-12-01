@@ -1,5 +1,5 @@
 const AIHistory = require('../models/AIHistory');
-const { generateAIResponse, streamAIResponse, streamChatResponse } = require('../services/aiService');
+const { generateAIResponse, streamAIResponse, streamChatResponse, analyzeImageWithAI } = require('../services/aiService');
 
 const MAX_INPUT_LENGTH = 5000;
 
@@ -187,6 +187,48 @@ async function streamChat(req, res) {
   }
 }
 
+const ALLOWED_IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
+/**
+ * POST /api/ai/image-analyze
+ * Analyzes an uploaded base64 image with an optional user prompt using multimodal Gemini AI.
+ */
+async function analyzeImage(req, res, next) {
+  try {
+    const { imageBase64, mimeType, prompt } = req.body || {};
+
+    if (!imageBase64 || typeof imageBase64 !== 'string' || !imageBase64.trim()) {
+      return res.status(400).json({ message: 'Image data is required.' });
+    }
+    if (!mimeType || !ALLOWED_IMAGE_MIMES.includes(mimeType)) {
+      return res.status(400).json({ message: 'Unsupported image type. Use PNG, JPEG, WEBP, or GIF.' });
+    }
+
+    const cleanPrompt =
+      typeof prompt === 'string' && prompt.trim()
+        ? prompt.trim().slice(0, MAX_INPUT_LENGTH)
+        : 'Describe this image in detail and extract any visible text.';
+
+    const aiResponse = await analyzeImageWithAI(imageBase64.trim(), mimeType, cleanPrompt);
+
+    const record = await AIHistory.create({
+      userId: req.user._id,
+      feature: 'Image Analysis',
+      userInput: `[Image] ${cleanPrompt}`.slice(0, MAX_INPUT_LENGTH),
+      aiResponse,
+    });
+
+    return res.status(200).json({
+      feature: 'Image Analysis',
+      response: aiResponse,
+      historyId: record._id,
+      createdAt: record.createdAt,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   generateText,
   summarizeText,
@@ -196,4 +238,5 @@ module.exports = {
   generateCreative,
   streamAIFeature,
   streamChat,
+  analyzeImage,
 };

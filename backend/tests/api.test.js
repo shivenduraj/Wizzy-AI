@@ -531,4 +531,45 @@ describe('Nexora AI – Full Stack API Test Suite', () => {
       .set('Authorization', `Bearer ${userA.token}`);
     expect(delByA.status).toBe(200);
   });
+
+  test('20. Image analysis validates input, calls multimodal Gemini, and saves to MongoDB', async () => {
+    const { token } = await registerAndGetToken();
+
+    const missingImg = await request(app)
+      .post('/api/ai/image-analyze')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ mimeType: 'image/png', prompt: 'Describe' });
+    expect(missingImg.status).toBe(400);
+
+    const badMime = await request(app)
+      .post('/api/ai/image-analyze')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ imageBase64: 'abc', mimeType: 'application/pdf', prompt: 'Describe' });
+    expect(badMime.status).toBe(400);
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'A small light red square.' }] } }],
+      }),
+    });
+
+    const okRes = await request(app)
+      .post('/api/ai/image-analyze')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        imageBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        mimeType: 'image/png',
+        prompt: 'What color is this?',
+      });
+
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.feature).toBe('Image Analysis');
+    expect(okRes.body.response).toBe('A small light red square.');
+
+    const historyRes = await request(app)
+      .get('/api/history')
+      .set('Authorization', `Bearer ${token}`);
+    expect(historyRes.body.history[0].feature).toBe('Image Analysis');
+  });
 });

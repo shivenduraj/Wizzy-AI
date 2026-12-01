@@ -35,8 +35,8 @@ app.use(
   })
 );
 
-// Body parser with payload size limit
-app.use(express.json({ limit: '100kb' }));
+// Body parser with payload size limit (supports base64 images for Vision AI)
+app.use(express.json({ limit: '6mb' }));
 
 // Health check endpoint
 app.get('/api/health', (_req, res) => {

@@ -93,6 +93,17 @@ document.addEventListener('DOMContentLoaded', () => {
         { label: 'Explain Concept', text: 'Explain REST APIs vs GraphQL in simple terms.' },
       ],
     },
+    image: {
+      title: 'Image Analysis (Vision AI)',
+      endpoint: '/ai/image-analyze',
+      label: 'Ask a question or instruction about your image',
+      placeholder: 'Describe this image, extract text (OCR), or explain what is shown...',
+      presets: [
+        { label: 'Describe Image', text: 'Describe this image in detail, including key objects, colors, and context.' },
+        { label: 'Extract Text (OCR)', text: 'Extract and transcribe all visible text from this image accurately.' },
+        { label: 'Explain Diagram', text: 'Explain the diagram, chart, or code shown in this image step by step.' },
+      ],
+    },
   };
 
   let currentFeature = 'generate';
@@ -100,6 +111,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastAppliedPresetText = '';
   let chatMessages = [];
   let customPresets = [];
+  let selectedImageBase64 = '';
+  let selectedImageMime = '';
 
   const pills = document.querySelectorAll('.feature-pill');
   const titleEl = document.getElementById('selectedFeatureTitle');
@@ -124,6 +137,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const savePresetModal = savePresetModalEl ? new bootstrap.Modal(savePresetModalEl) : null;
   const savePresetForm = document.getElementById('savePresetForm');
   const presetLabelInput = document.getElementById('presetLabelInput');
+  const imageUploadContainer = document.getElementById('imageUploadContainer');
+  const imageFileInput = document.getElementById('imageFileInput');
+  const chooseImageBtn = document.getElementById('chooseImageBtn');
+  const removeImageBtn = document.getElementById('removeImageBtn');
+  const imageFileName = document.getElementById('imageFileName');
+  const imagePreviewWrap = document.getElementById('imagePreviewWrap');
+  const imagePreview = document.getElementById('imagePreview');
   const outputBox = document.getElementById('outputBox');
   const saveStatusText = document.getElementById('saveStatusText');
   const presetChips = document.getElementById('presetChips');
@@ -237,7 +257,8 @@ document.addEventListener('DOMContentLoaded', () => {
     labelEl.textContent = cfg.label;
     inputEl.placeholder = cfg.placeholder;
     toneContainer.classList.toggle('d-none', key !== 'rewrite');
-    if (outputOptionsContainer) outputOptionsContainer.classList.toggle('d-none', key === 'chat');
+    if (imageUploadContainer) imageUploadContainer.classList.toggle('d-none', key !== 'image');
+    if (outputOptionsContainer) outputOptionsContainer.classList.toggle('d-none', key === 'chat' || key === 'image');
     if (newChatBtn) newChatBtn.classList.toggle('d-none', key !== 'chat');
     renderPresets(cfg.presets);
     if (key === 'chat') {
@@ -293,6 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'Question Answering': 'ask',
     'Creative Content Generation': 'creative',
     'AI Chat': 'chat',
+    'Image Analysis': 'image',
   };
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -429,9 +451,99 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  if (chooseImageBtn && imageFileInput) {
+    chooseImageBtn.addEventListener('click', () => imageFileInput.click());
+
+    imageFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      clearAlert('workspaceAlert');
+
+      if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+        return showAlert('workspaceAlert', 'Unsupported image format. Please choose PNG, JPG, WEBP, or GIF.');
+      }
+      if (file.size > 4 * 1024 * 1024) {
+        return showAlert('workspaceAlert', 'Image size must be under 4 MB.');
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        const commaIdx = dataUrl.indexOf(',');
+        selectedImageBase64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
+        selectedImageMime = file.type;
+        if (imagePreview) imagePreview.src = dataUrl;
+        if (imagePreviewWrap) imagePreviewWrap.classList.remove('d-none');
+        if (removeImageBtn) removeImageBtn.classList.remove('d-none');
+        if (imageFileName) imageFileName.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    if (removeImageBtn) {
+      removeImageBtn.addEventListener('click', () => {
+        selectedImageBase64 = '';
+        selectedImageMime = '';
+        imageFileInput.value = '';
+        if (imagePreview) imagePreview.src = '';
+        if (imagePreviewWrap) imagePreviewWrap.classList.add('d-none');
+        removeImageBtn.classList.add('d-none');
+        if (imageFileName) imageFileName.textContent = 'No image selected (PNG, JPG, WEBP)';
+      });
+    }
+  }
+
   generateBtn.addEventListener('click', async () => {
     clearAlert('workspaceAlert');
     const text = inputEl.value.trim();
+
+    if (currentFeature === 'image') {
+      if (!selectedImageBase64 || !selectedImageMime) {
+        return showAlert('workspaceAlert', 'Please choose an image to analyze first.');
+      }
+      generateBtn.disabled = true;
+      generateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Analyzing Image...';
+      copyBtn.disabled = true;
+      saveBtn.disabled = true;
+      if (exportMdBtn) exportMdBtn.disabled = true;
+      if (readAloudBtn) readAloudBtn.disabled = true;
+      outputBox.innerHTML = `
+        <div class="ai-loading-pulse">
+          <div class="spinner-border text-primary" role="status"></div>
+          <span>Nexora Vision AI is analyzing your image...</span>
+        </div>
+      `;
+      try {
+        const data = await apiFetch('/ai/image-analyze', {
+          method: 'POST',
+          body: JSON.stringify({
+            imageBase64: selectedImageBase64,
+            mimeType: selectedImageMime,
+            prompt: text,
+          }),
+        });
+        lastGeneratedText = data.response || '';
+        outputBox.innerHTML = renderMarkdown(lastGeneratedText);
+        copyBtn.disabled = false;
+        saveBtn.disabled = false;
+        if (exportMdBtn) exportMdBtn.disabled = false;
+        if (readAloudBtn) readAloudBtn.disabled = false;
+        saveStatusText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Saved to your history.';
+        showToast('Image analyzed and saved!');
+      } catch (err) {
+        outputBox.innerHTML = `
+          <div class="text-danger text-center py-5">
+            <i class="bi bi-exclamation-triangle fs-2 d-block mb-2"></i>
+            ${escapeHtml(err.message || 'Failed to analyze image.')}
+          </div>
+        `;
+        showAlert('workspaceAlert', err.message || 'Image analysis failed.');
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = '<i class="bi bi-stars me-2"></i>Generate Response <span class="small opacity-75 ms-1 d-none d-sm-inline">(⌘/Ctrl+↵)</span>';
+      }
+      return;
+    }
 
     if (!text) {
       return showAlert('workspaceAlert', 'Please enter some text before generating.');
