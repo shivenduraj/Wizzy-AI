@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
@@ -94,4 +95,80 @@ async function getMe(req, res) {
   });
 }
 
-module.exports = { register, login, getMe };
+/**
+ * POST /api/auth/forgot-password
+ */
+async function forgotPassword(req, res, next) {
+  try {
+    const { email } = req.body || {};
+    if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ message: 'Please provide a valid email address.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      // Do not reveal whether an email exists
+      return res.status(200).json({
+        message: 'If an account with that email exists, a password reset token has been generated.',
+      });
+    }
+
+    const rawToken = crypto.randomBytes(24).toString('hex');
+    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    user.resetPasswordToken = hashedToken;
+    user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+    await user.save({ validateBeforeSave: false });
+
+    const payload = {
+      message: 'Password reset token generated. It expires in 15 minutes.',
+    };
+
+    if (process.env.NODE_ENV !== 'production') {
+      payload.resetToken = rawToken;
+    }
+
+    return res.status(200).json(payload);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * POST /api/auth/reset-password
+ */
+async function resetPassword(req, res, next) {
+  try {
+    const { token, password } = req.body || {};
+
+    if (!token || typeof token !== 'string' || !token.trim()) {
+      return res.status(400).json({ message: 'Reset token is required.' });
+    }
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters long.' });
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(token.trim()).digest('hex');
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: new Date() },
+    }).select('+resetPasswordToken +resetPasswordExpires');
+
+    if (!user) {
+      return res.status(400).json({ message: 'Reset token is invalid or has expired.' });
+    }
+
+    user.password = password;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: 'Password has been reset successfully. You can now log in.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { register, login, getMe, forgotPassword, resetPassword };

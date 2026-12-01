@@ -364,4 +364,31 @@ describe('Nexora AI – Full Stack API Test Suite', () => {
     expect(loginNew.status).toBe(200);
     expect(loginNew.body.token).toBeDefined();
   });
+
+  test('15. Forgot and reset password flow updates credentials and rejects invalid tokens', async () => {
+    await registerAndGetToken();
+
+    const forgotRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: sampleUser.email });
+    expect(forgotRes.status).toBe(200);
+    expect(forgotRes.body.resetToken).toBeDefined();
+
+    const badReset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: 'invalid_token_123', password: 'resetpass99' });
+    expect(badReset.status).toBe(400);
+
+    const goodReset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: forgotRes.body.resetToken, password: 'resetpass99' });
+    expect(goodReset.status).toBe(200);
+
+    const loginRes = await request(app).post('/api/auth/login').send({
+      email: sampleUser.email,
+      password: 'resetpass99',
+    });
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.body.token).toBeDefined();
+  });
 });
