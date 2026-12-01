@@ -11,10 +11,46 @@
     window.location.protocol === 'file:';
 
   const API_BASE_URL =
-    window.NEXORA_API_URL || (isLocal ? 'http://localhost:5000/api' : PRODUCTION_API_URL);
+    window.NEXORA_API_URL || (isLocal ? 'http://localhost:5050/api' : PRODUCTION_API_URL);
 
   const TOKEN_KEY = 'nexora_token';
   const USER_KEY = 'nexora_user';
+  const THEME_KEY = 'nexora_theme';
+
+  function applyTheme(theme) {
+    const resolved = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-bs-theme', resolved);
+    localStorage.setItem(THEME_KEY, resolved);
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) {
+      btn.innerHTML = resolved === 'light' ? '<i class="bi bi-moon-stars"></i>' : '<i class="bi bi-sun"></i>';
+      btn.title = resolved === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+    }
+  }
+
+  // Apply saved theme immediately
+  applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const currentTheme = localStorage.getItem(THEME_KEY) || 'dark';
+    const logoutBtn = document.getElementById('logoutBtn');
+    const navActions = document.getElementById('navAuthActions');
+    const targetParent = logoutBtn ? logoutBtn.parentElement : navActions;
+
+    if (targetParent && !document.getElementById('themeToggleBtn')) {
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.id = 'themeToggleBtn';
+      toggleBtn.className = 'btn btn-outline-nexora btn-sm';
+      toggleBtn.innerHTML = currentTheme === 'light' ? '<i class="bi bi-moon-stars"></i>' : '<i class="bi bi-sun"></i>';
+      toggleBtn.title = currentTheme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+      toggleBtn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light';
+        applyTheme(next);
+      });
+      targetParent.insertBefore(toggleBtn, targetParent.firstChild);
+    }
+  });
 
   function getToken() {
     return localStorage.getItem(TOKEN_KEY);
@@ -110,6 +146,50 @@
       .replace(/'/g, '&#039;');
   }
 
+  /**
+   * Safely converts basic AI Markdown (headings, bold, italic, bullets, inline code)
+   * into sanitized HTML after escaping any raw HTML.
+   */
+  function renderMarkdown(rawText) {
+    if (typeof rawText !== 'string' || !rawText.trim()) return '';
+    const escaped = escapeHtml(rawText);
+    const lines = escaped.split(/\r?\n/);
+    const html = [];
+    let inList = false;
+
+    const formatInline = (text) =>
+      text
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+
+      if (/^###\s+(.+)/.test(trimmed)) {
+        if (inList) { html.push('</ul>'); inList = false; }
+        html.push(`<h6 class="fw-bold text-info mt-3 mb-2">${formatInline(trimmed.replace(/^###\s+/, ''))}</h6>`);
+      } else if (/^##\s+(.+)/.test(trimmed)) {
+        if (inList) { html.push('</ul>'); inList = false; }
+        html.push(`<h5 class="fw-bold text-info mt-3 mb-2">${formatInline(trimmed.replace(/^##\s+/, ''))}</h5>`);
+      } else if (/^#\s+(.+)/.test(trimmed)) {
+        if (inList) { html.push('</ul>'); inList = false; }
+        html.push(`<h5 class="fw-bold text-white mt-3 mb-2">${formatInline(trimmed.replace(/^#\s+/, ''))}</h5>`);
+      } else if (/^[-*]\s+(.+)/.test(trimmed)) {
+        if (!inList) { html.push('<ul class="mb-2 ps-3">'); inList = true; }
+        html.push(`<li class="mb-1">${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
+      } else if (trimmed === '') {
+        if (inList) { html.push('</ul>'); inList = false; }
+      } else {
+        if (inList) { html.push('</ul>'); inList = false; }
+        html.push(`<p class="mb-2">${formatInline(trimmed)}</p>`);
+      }
+    }
+
+    if (inList) html.push('</ul>');
+    return html.join('');
+  }
+
   function formatDate(isoString) {
     if (!isoString) return '';
     const date = new Date(isoString);
@@ -176,6 +256,7 @@
     redirectIfAuthenticated,
     apiFetch,
     escapeHtml,
+    renderMarkdown,
     formatDate,
     showAlert,
     clearAlert,

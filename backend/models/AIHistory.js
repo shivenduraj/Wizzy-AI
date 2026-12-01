@@ -32,6 +32,10 @@ const aiHistorySchema = new mongoose.Schema(
       type: String,
       required: [true, 'AI response is required'],
     },
+    isFavorite: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

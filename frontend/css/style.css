@@ -16,6 +16,54 @@
   --nexora-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
 }
 
+[data-bs-theme="light"] {
+  --nexora-bg: #f1f5f9;
+  --nexora-surface: #ffffff;
+  --nexora-surface-elevated: #e2e8f0;
+  --nexora-border: rgba(15, 23, 42, 0.12);
+  --nexora-text: #0f172a;
+  --nexora-text-muted: #475569;
+}
+
+[data-bs-theme="light"] .nexora-navbar {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+[data-bs-theme="light"] .nexora-glass {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+[data-bs-theme="light"] .nexora-footer {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+[data-bs-theme="light"] .ai-output-box {
+  color: #1e293b;
+}
+
+[data-bs-theme="light"] .btn-outline-nexora {
+  color: #4f46e5;
+  background: rgba(99, 102, 241, 0.08);
+}
+
+[data-bs-theme="light"] .btn-outline-nexora:hover {
+  color: #ffffff;
+  background: #4f46e5;
+}
+
+[data-bs-theme="light"] .feature-pill.active {
+  color: #4f46e5;
+  background: rgba(99, 102, 241, 0.12);
+}
+
+[data-bs-theme="light"] .badge-feature {
+  color: #4f46e5;
+}
+
+[data-bs-theme="light"] .text-light {
+  color: #0f172a !important;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -179,7 +227,17 @@ a {
   border: 1px solid var(--nexora-border);
   color: var(--nexora-text);
   border-radius: 10px;
-  padding: 0.65rem 0.95rem;
+}
+
+.form-control {
+  padding: 0.6rem 0.9rem;
+}
+
+.form-select {
+  padding: 0.5rem 2.25rem 0.5rem 0.85rem;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
 }
 
 .form-control:focus,
@@ -219,15 +277,20 @@ a {
   background-color: var(--nexora-bg);
   border: 1px solid var(--nexora-border);
   border-radius: 12px;
-  padding: 1.25rem;
-  min-height: 220px;
-  max-height: 480px;
+  padding: 1rem;
+  min-height: 170px;
+  max-height: 320px;
   overflow-y: auto;
-  white-space: pre-wrap;
+  white-space: normal;
   word-wrap: break-word;
-  font-size: 0.96rem;
-  line-height: 1.7;
+  font-size: 0.95rem;
+  line-height: 1.65;
   color: #e2e8f0;
+}
+
+.ai-output-box p:last-child,
+.ai-output-box ul:last-child {
+  margin-bottom: 0 !important;
 }
 
 /* Loading Pulse */
@@ -236,7 +299,7 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 200px;
+  min-height: 150px;
   gap: 0.75rem;
   color: var(--nexora-text-muted);
 }
