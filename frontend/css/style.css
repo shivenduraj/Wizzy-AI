@@ -330,14 +330,17 @@ a {
   border: 1px solid var(--nexora-border);
   background-color: var(--nexora-surface);
   color: var(--nexora-text-muted);
-  border-radius: 12px;
-  padding: 0.7rem 0.95rem;
+  border-radius: 10px;
+  padding: 0.55rem 0.9rem;
   transition: all 0.18s ease;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  font-size: 0.9rem;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
   font-weight: 500;
+  white-space: nowrap;
+  flex: 1 1 auto;
 }
 
 .feature-pill:hover {
