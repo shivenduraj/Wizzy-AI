@@ -33,10 +33,6 @@
   background: rgba(255, 255, 255, 0.85);
 }
 
-[data-bs-theme="light"] .wizzy-footer {
-  background: rgba(255, 255, 255, 0.9);
-}
-
 [data-bs-theme="light"] .ai-output-box {
   color: #1e293b;
 }
@@ -444,6 +440,16 @@ a {
   border: 1px solid rgba(148, 163, 184, 0.18);
   color: #cbd5e1;
   font-size: 0.78rem;
+}
+
+.wizzy-footer .form-control {
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+.wizzy-footer .form-control::placeholder {
+  color: #94a3b8;
 }
 
 /* Scrollbar */
