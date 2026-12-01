@@ -91,9 +91,14 @@
               <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
               <input type="password" class="form-control" id="confirmNewPassword" required minlength="6" />
             </div>
-            <button type="submit" class="btn btn-outline-nexora px-4" id="changePasswordBtn">
-              <i class="bi bi-shield-lock me-1"></i>Update Password
-            </button>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <button type="submit" class="btn btn-outline-nexora px-4" id="changePasswordBtn">
+                <i class="bi bi-shield-lock me-1"></i>Update Password
+              </button>
+              <a href="reset-password.html" class="small text-info">
+                <i class="bi bi-key me-1"></i>Forgot current password? Reset Password &rarr;
+              </a>
+            </div>
           </form>
         </div>
       </div>

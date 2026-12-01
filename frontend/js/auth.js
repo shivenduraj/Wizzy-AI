@@ -4,8 +4,9 @@
 document.addEventListener('DOMContentLoaded', () => {
   const { redirectIfAuthenticated, apiFetch, setAuth, showAlert, clearAlert } = window.Nexora;
 
-  // Redirect already authenticated users to dashboard
-  if (redirectIfAuthenticated()) return;
+  // Redirect already authenticated users on login/register pages only
+  const isResetPage = Boolean(document.getElementById('resetPasswordForm'));
+  if (!isResetPage && redirectIfAuthenticated()) return;
 
   // Check for expired session or reset success query param
   const params = new URLSearchParams(window.location.search);
