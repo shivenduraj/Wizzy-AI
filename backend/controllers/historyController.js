@@ -207,17 +207,23 @@ async function getHistoryStats(req, res, next) {
       }
     }
 
-    const formattedBreakdown = featureBreakdown.map((item) => ({
-      feature: item._id,
-      count: item.count,
-    }));
+    const countsMap = new Map(featureBreakdown.map((item) => [item._id, item.count]));
+    const allFeatures = AIHistory.ALLOWED_FEATURES || [];
+    const formattedBreakdown = allFeatures
+      .map((feature) => ({
+        feature,
+        count: countsMap.get(feature) || 0,
+      }))
+      .sort((a, b) => b.count - a.count || a.feature.localeCompare(b.feature));
+
+    const topFeature = formattedBreakdown[0]?.count > 0 ? formattedBreakdown[0].feature : 'None yet';
 
     return res.status(200).json({
       totalGenerations,
       rangeDays,
       rangeCount: rangeDocs.length,
       last7DaysCount: rangeDocs.length,
-      topFeature: formattedBreakdown[0]?.feature || 'None yet',
+      topFeature,
       featureBreakdown: formattedBreakdown,
       dailyActivity,
     });

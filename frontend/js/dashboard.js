@@ -174,23 +174,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         breakdownEl.innerHTML = '<span class="text-secondary">No usage data yet.</span>';
       } else {
         const total = Math.max(1, stats.totalGenerations);
-        breakdownEl.innerHTML = stats.featureBreakdown
-          .slice(0, 4)
+        breakdownEl.innerHTML = `<div class="row row-cols-1 row-cols-sm-2 g-2">${stats.featureBreakdown
           .map((item) => {
-            const pct = Math.round((item.count / total) * 100);
+            const pct = stats.totalGenerations > 0 ? Math.round((item.count / total) * 100) : 0;
             return `
-              <div class="mb-2">
+              <div class="col">
                 <div class="d-flex justify-content-between small mb-1">
-                  <span class="text-light">${escapeHtml(item.feature)}</span>
-                  <span class="text-secondary">${item.count} (${pct}%)</span>
+                  <span class="${item.count > 0 ? 'text-light' : 'text-secondary'} text-truncate me-2">${escapeHtml(item.feature)}</span>
+                  <span class="text-secondary text-nowrap">${item.count} (${pct}%)</span>
                 </div>
-                <div class="progress" style="height: 6px; background: rgba(148,163,184,0.14);">
+                <div class="progress" style="height: 5px; background: rgba(148,163,184,0.14);">
                   <div class="progress-bar" style="width: ${pct}%; background: var(--nexora-gradient);"></div>
                 </div>
               </div>
             `;
           })
-          .join('');
+          .join('')}</div>`;
       }
     }
   }
