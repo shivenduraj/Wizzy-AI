@@ -820,4 +820,44 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
       .send({ tags: ['Hacked'] });
     expect(tagByB.status).toBe(404);
   });
+
+  test('30. Saved chat threads persist across turns and enforce user ownership', async () => {
+    const userA = await registerAndGetToken({
+      name: 'Thread A',
+      email: 'threada@example.com',
+      password: 'password123',
+    });
+    const userB = await registerAndGetToken({
+      name: 'Thread B',
+      email: 'threadb@example.com',
+      password: 'password123',
+    });
+
+    const encoder = new TextEncoder();
+    const makeStream = (txt) =>
+      new ReadableStream({
+        start(c) {
+          c.enqueue(encoder.encode(`data: {"candidates":[{"content":{"parts":[{"text":"${txt}"}]}}]}\n\n`));
+          c.close();
+        },
+      });
+
+    global.fetch = jest.fn().mockResolvedValueOnce({ ok: true, body: makeStream('First reply') });
+    const turn1 = await request(app)
+      .post('/api/ai/chat/stream')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ messages: [{ role: 'user', text: 'Hello Wizzy' }] });
+    expect(turn1.status).toBe(200);
+
+    const listRes = await request(app).get('/api/chats').set('Authorization', `Bearer ${userA.token}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.threads).toHaveLength(1);
+    const threadId = listRes.body.threads[0]._id;
+
+    const getByB = await request(app).get(`/api/chats/${threadId}`).set('Authorization', `Bearer ${userB.token}`);
+    expect(getByB.status).toBe(404);
+
+    const delByA = await request(app).delete(`/api/chats/${threadId}`).set('Authorization', `Bearer ${userA.token}`);
+    expect(delByA.status).toBe(200);
+  });
 });

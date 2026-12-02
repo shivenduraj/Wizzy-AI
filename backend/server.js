@@ -8,6 +8,7 @@ const aiRoutes = require('./routes/aiRoutes');
 const historyRoutes = require('./routes/historyRoutes');
 const userRoutes = require('./routes/userRoutes');
 const presetRoutes = require('./routes/presetRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -53,6 +54,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/presets', presetRoutes);
+app.use('/api/chats', chatRoutes);
 
 // 404 & Centralized Error Handling
 app.use(notFoundHandler);

@@ -138,6 +138,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastGeneratedText = '';
   let lastAppliedPresetText = '';
   let chatMessages = [];
+  let activeChatThreadId = '';
+  let savedChatThreads = [];
   let customPresets = [];
   let selectedImageBase64 = '';
   let selectedImageMime = '';
@@ -172,6 +174,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const compareOutputBox = document.getElementById('compareOutputBox');
   const outputBoxA = document.getElementById('outputBoxA');
   const outputBoxB = document.getElementById('outputBoxB');
+  const chatThreadsBar = document.getElementById('chatThreadsBar');
+  const chatThreadSelect = document.getElementById('chatThreadSelect');
+  const deleteChatThreadBtn = document.getElementById('deleteChatThreadBtn');
   const savePresetBtn = document.getElementById('savePresetBtn');
   const savePresetModalEl = document.getElementById('savePresetModal');
   const savePresetModal = savePresetModalEl ? new bootstrap.Modal(savePresetModalEl) : null;
@@ -301,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (imageUploadContainer) imageUploadContainer.classList.toggle('d-none', key !== 'image');
     if (outputOptionsContainer) outputOptionsContainer.classList.toggle('d-none', key === 'chat' || key === 'image');
     if (newChatBtn) newChatBtn.classList.toggle('d-none', key !== 'chat');
+    if (chatThreadsBar) chatThreadsBar.classList.toggle('d-none', key !== 'chat');
     if (compareModeBtn) {
       const supportsCompare = key !== 'chat' && key !== 'image';
       compareModeBtn.classList.toggle('d-none', !supportsCompare);
@@ -310,6 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     renderPresets(cfg.presets);
     if (key === 'chat') {
+      loadChatThreads();
       renderChatThread();
     }
   }
@@ -344,12 +351,74 @@ document.addEventListener('DOMContentLoaded', () => {
   if (newChatBtn) {
     newChatBtn.addEventListener('click', () => {
       chatMessages = [];
+      activeChatThreadId = '';
+      if (chatThreadSelect) chatThreadSelect.value = '';
+      if (deleteChatThreadBtn) deleteChatThreadBtn.disabled = true;
       lastGeneratedText = '';
       copyBtn.disabled = true;
       saveBtn.disabled = true;
       if (exportMdBtn) exportMdBtn.disabled = true;
       renderChatThread();
       showToast('Started a fresh chat.');
+    });
+  }
+
+  async function loadChatThreads() {
+    if (!chatThreadSelect) return;
+    try {
+      const data = await apiFetch('/chats');
+      savedChatThreads = data.threads || [];
+      chatThreadSelect.innerHTML =
+        '<option value="">+ New Conversation</option>' +
+        savedChatThreads
+          .map((t) => `<option value="${t._id}">${escapeHtml(t.title)}</option>`)
+          .join('');
+      if (activeChatThreadId) {
+        chatThreadSelect.value = activeChatThreadId;
+      }
+      if (deleteChatThreadBtn) {
+        deleteChatThreadBtn.disabled = !activeChatThreadId;
+      }
+    } catch {
+      savedChatThreads = [];
+    }
+  }
+
+  if (chatThreadSelect) {
+    chatThreadSelect.addEventListener('change', async () => {
+      const selectedId = chatThreadSelect.value;
+      if (!selectedId) {
+        chatMessages = [];
+        activeChatThreadId = '';
+        if (deleteChatThreadBtn) deleteChatThreadBtn.disabled = true;
+        renderChatThread();
+        return;
+      }
+      try {
+        const data = await apiFetch(`/chats/${selectedId}`);
+        activeChatThreadId = data.thread._id;
+        chatMessages = (data.thread.messages || []).map((m) => ({ role: m.role, text: m.text }));
+        if (deleteChatThreadBtn) deleteChatThreadBtn.disabled = false;
+        renderChatThread();
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Failed to load chat thread.');
+      }
+    });
+  }
+
+  if (deleteChatThreadBtn) {
+    deleteChatThreadBtn.addEventListener('click', async () => {
+      if (!activeChatThreadId) return;
+      try {
+        await apiFetch(`/chats/${activeChatThreadId}`, { method: 'DELETE' });
+        activeChatThreadId = '';
+        chatMessages = [];
+        await loadChatThreads();
+        renderChatThread();
+        showToast('Chat thread deleted.');
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Failed to delete chat thread.');
+      }
     });
   }
 
@@ -743,7 +812,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const endpoint = isChat ? '/ai/chat/stream' : '/ai/stream';
-    const requestBody = isChat ? { messages: chatMessages.slice(-20) } : payload;
+    const requestBody = isChat
+      ? { messages: chatMessages.slice(-20), threadId: activeChatThreadId || undefined }
+      : payload;
 
     try {
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -804,6 +875,10 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           if (parsed.done) {
             streamCompleted = true;
+            if (isChat && parsed.threadId) {
+              activeChatThreadId = parsed.threadId;
+              loadChatThreads();
+            }
           }
         }
       }
