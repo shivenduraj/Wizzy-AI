@@ -102,6 +102,20 @@
           </form>
         </div>
 
+        <!-- Active Sessions & Login Activity -->
+        <div class="wizzy-card p-4 p-md-5 mt-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h4 class="fw-bold mb-1">Active Sessions &amp; Login Activity</h4>
+              <p class="text-secondary small mb-0">Recent sign-ins to your account.</p>
+            </div>
+            <button type="button" class="btn btn-outline-warning btn-sm" id="logoutAllBtn">
+              <i class="bi bi-shield-exclamation me-1"></i>Log Out All Devices
+            </button>
+          </div>
+          <div id="sessionsList" class="small text-secondary">Loading login activity...</div>
+        </div>
+
         <!-- Danger Zone: Delete Account -->
         <div class="wizzy-card p-4 p-md-5 mt-4 border-danger-subtle">
           <h4 class="fw-bold text-danger mb-1">Danger Zone</h4>
@@ -149,7 +163,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261202del"></script>
-  <script src="js/profile.js?v=20261202del"></script>
+  <script src="js/config.js?v=20261202sess"></script>
+  <script src="js/profile.js?v=20261202sess"></script>
 </body>
 </html>

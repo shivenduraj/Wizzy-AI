@@ -127,4 +127,27 @@ async function deleteProfile(req, res, next) {
   }
 }
 
-module.exports = { getProfile, updateProfile, changePassword, deleteProfile };
+/**
+ * GET /api/users/sessions
+ * Returns recent login activity for the authenticated user.
+ */
+async function getSessions(req, res) {
+  return res.status(200).json({
+    loginHistory: req.user.loginHistory || [],
+  });
+}
+
+/**
+ * POST /api/users/logout-all
+ * Revokes all active JWTs for the authenticated user across all devices.
+ */
+async function logoutAllSessions(req, res, next) {
+  try {
+    await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } });
+    return res.status(200).json({ message: 'Logged out of all devices successfully.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { getProfile, updateProfile, changePassword, deleteProfile, getSessions, logoutAllSessions };

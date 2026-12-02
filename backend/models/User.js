@@ -33,6 +33,16 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    loginHistory: {
+      type: [
+        {
+          timestamp: { type: Date, default: Date.now },
+          userAgent: { type: String, default: 'Unknown' },
+          ip: { type: String, default: '' },
+        },
+      ],
+      default: [],
+    },
     resetPasswordToken: {
       type: String,
       select: false,
