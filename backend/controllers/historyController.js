@@ -288,6 +288,42 @@ async function getSharedHistory(req, res, next) {
   }
 }
 
+/**
+ * PATCH /api/history/:id/tags
+ * Updates tags (folders/labels) on a history record owned by the user.
+ */
+async function updateTags(req, res, next) {
+  try {
+    const { tags } = req.body || {};
+    if (!Array.isArray(tags)) {
+      return res.status(400).json({ message: 'Tags must be an array of strings.' });
+    }
+
+    const cleaned = [
+      ...new Set(
+        tags
+          .filter((t) => typeof t === 'string')
+          .map((t) => t.trim().slice(0, 20))
+          .filter(Boolean)
+      ),
+    ].slice(0, 5);
+
+    const record = await AIHistory.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user._id },
+      { $set: { tags: cleaned } },
+      { new: true }
+    );
+
+    if (!record) {
+      return res.status(404).json({ message: 'History record not found.' });
+    }
+
+    return res.status(200).json({ record });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getHistory,
   getHistoryById,
@@ -297,5 +333,6 @@ module.exports = {
   toggleFavorite,
   toggleShare,
   getSharedHistory,
+  updateTags,
   getHistoryStats,
 };

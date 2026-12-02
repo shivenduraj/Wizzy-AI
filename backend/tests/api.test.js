@@ -781,4 +781,43 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
       .set('Authorization', `Bearer ${token}`);
     expect(afterRevoke.status).toBe(401);
   });
+
+  test('29. History tags can be updated, normalized, and scoped to owner', async () => {
+    const userA = await registerAndGetToken({
+      name: 'Tag User A',
+      email: 'taga@example.com',
+      password: 'password123',
+    });
+    const userB = await registerAndGetToken({
+      name: 'Tag User B',
+      email: 'tagb@example.com',
+      password: 'password123',
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Tagged output.' }] } }],
+      }),
+    });
+
+    const aiRes = await request(app)
+      .post('/api/ai/generate')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ text: 'Generate tagged content' });
+    const id = aiRes.body.historyId;
+
+    const tagRes = await request(app)
+      .patch(`/api/history/${id}/tags`)
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ tags: [' Work ', 'Coding', 'Work', ''] });
+    expect(tagRes.status).toBe(200);
+    expect(tagRes.body.record.tags).toEqual(['Work', 'Coding']);
+
+    const tagByB = await request(app)
+      .patch(`/api/history/${id}/tags`)
+      .set('Authorization', `Bearer ${userB.token}`)
+      .send({ tags: ['Hacked'] });
+    expect(tagByB.status).toBe(404);
+  });
 });
