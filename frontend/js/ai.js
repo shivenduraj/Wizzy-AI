@@ -1070,4 +1070,158 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   loadDailyQuota();
+
+  const CURATED_TEMPLATES = [
+    {
+      id: 'blog-outline',
+      title: 'SEO Blog Post Outline',
+      category: 'Writing',
+      feature: 'generate',
+      description: 'Create a structured, reader-friendly blog outline with H2/H3 headings and key takeaways.',
+      prompt: 'Create a detailed, SEO-friendly blog post outline on "[Topic]". Include a compelling title, hook intro, 5 H2 sections with bullet points, and a strong conclusion.',
+    },
+    {
+      id: 'cold-email',
+      title: 'Cold Outreach Email',
+      category: 'Marketing',
+      feature: 'rewrite',
+      tone: 'Persuasive',
+      description: 'Turn rough notes into a crisp, high-converting B2B outreach email.',
+      prompt: 'Rewrite this outreach message to be concise, personalized, and persuasive with a clear call-to-action:\n\n[Paste your draft here]',
+    },
+    {
+      id: 'code-review',
+      title: 'Code Review & Refactor',
+      category: 'Coding',
+      feature: 'code',
+      codeLanguage: 'JavaScript',
+      description: 'Spot bugs, security issues, and performance improvements in any snippet.',
+      prompt: 'Review the following code for bugs, edge cases, security issues, and readability improvements. Provide the refactored version with brief explanations:\n\n```js\n// Paste code here\n```',
+    },
+    {
+      id: 'sql-query',
+      title: 'SQL Query Builder',
+      category: 'Coding',
+      feature: 'code',
+      codeLanguage: 'SQL',
+      description: 'Generate optimized SQL queries with joins, aggregations, and indexes.',
+      prompt: 'Write an optimized SQL query to [describe goal, e.g., find top 10 customers by monthly revenue in the last 90 days]. Tables: [list table schemas].',
+    },
+    {
+      id: 'eli5-concept',
+      title: 'Explain Like I\'m 12',
+      category: 'Learning',
+      feature: 'ask',
+      description: 'Break down any complex technical or scientific topic using simple analogies.',
+      prompt: 'Explain [complex topic, e.g., how transformers in AI work] in simple terms using everyday analogies, followed by 3 key takeaways.',
+    },
+    {
+      id: 'meeting-summary',
+      title: 'Meeting Notes -> Action Items',
+      category: 'Productivity',
+      feature: 'summarize',
+      description: 'Extract decisions, owners, and deadlines from raw meeting transcripts.',
+      prompt: 'Summarize these meeting notes into: 1) Key Decisions, 2) Action Items (with owner & deadline), and 3) Open Questions:\n\n[Paste meeting notes here]',
+    },
+    {
+      id: 'social-launch',
+      title: 'Product Launch Thread',
+      category: 'Marketing',
+      feature: 'creative',
+      description: 'Draft an engaging multi-post launch announcement for LinkedIn or X.',
+      prompt: 'Write an engaging product launch announcement post for [Product Name], highlighting its top 3 benefits for [Target Audience] and ending with a clear CTA.',
+    },
+    {
+      id: 'grammar-polish',
+      title: 'Executive Proofread',
+      category: 'Writing',
+      feature: 'grammar',
+      description: 'Fix grammar, punctuation, and awkward phrasing while preserving your voice.',
+      prompt: 'Correct all grammar, spelling, and punctuation errors in this text and improve clarity without changing the original meaning:\n\n[Paste text here]',
+    },
+  ];
+
+  const templatesGrid = document.getElementById('templatesGrid');
+  const templateSearchInput = document.getElementById('templateSearchInput');
+  const templateCatBtns = document.querySelectorAll('.template-cat-btn');
+  let activeTemplateCategory = 'All';
+
+  function renderTemplates() {
+    if (!templatesGrid) return;
+    const query = (templateSearchInput?.value || '').trim().toLowerCase();
+    const filtered = CURATED_TEMPLATES.filter((t) => {
+      const catOk = activeTemplateCategory === 'All' || t.category === activeTemplateCategory;
+      const searchOk =
+        !query ||
+        t.title.toLowerCase().includes(query) ||
+        t.description.toLowerCase().includes(query) ||
+        t.category.toLowerCase().includes(query);
+      return catOk && searchOk;
+    });
+
+    if (filtered.length === 0) {
+      templatesGrid.innerHTML = '<div class="col-12 text-center text-secondary py-4">No matching templates found.</div>';
+      return;
+    }
+
+    templatesGrid.innerHTML = filtered
+      .map(
+        (t) => `
+          <div class="col-md-6">
+            <div class="wizzy-card p-3 h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                  <h6 class="fw-semibold mb-0">${escapeHtml(t.title)}</h6>
+                  <span class="badge badge-feature">${escapeHtml(t.category)}</span>
+                </div>
+                <p class="small text-secondary mb-3">${escapeHtml(t.description)}</p>
+              </div>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="small text-secondary">${escapeHtml(FEATURES[t.feature]?.title || t.feature)}</span>
+                <button type="button" class="btn btn-sm btn-outline-primary use-template-btn" data-template-id="${escapeHtml(t.id)}">
+                  <i class="bi bi-lightning-charge me-1"></i>Use Template
+                </button>
+              </div>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+
+    templatesGrid.querySelectorAll('.use-template-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tpl = CURATED_TEMPLATES.find((item) => item.id === btn.dataset.templateId);
+        if (!tpl) return;
+        selectFeature(tpl.feature);
+        const toneSelect = document.getElementById('rewriteTone');
+        const codeLangSelect = document.getElementById('codeLanguage');
+        if (tpl.tone && toneSelect) toneSelect.value = tpl.tone;
+        if (tpl.codeLanguage && codeLangSelect) codeLangSelect.value = tpl.codeLanguage;
+        inputEl.value = tpl.prompt;
+        lastAppliedPresetText = '';
+        charCountEl.textContent = `${inputEl.value.length} / 5000`;
+        const modalEl = document.getElementById('templatesModal');
+        if (modalEl && window.bootstrap?.Modal) {
+          window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        }
+        inputEl.focus();
+        showToast(`Loaded template: ${tpl.title}`);
+      });
+    });
+  }
+
+  templateCatBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTemplateCategory = btn.dataset.category || 'All';
+      templateCatBtns.forEach((b) => {
+        const isActive = b === btn;
+        b.classList.toggle('btn-primary', isActive);
+        b.classList.toggle('btn-outline-secondary', !isActive);
+      });
+      renderTemplates();
+    });
+  });
+
+  templateSearchInput?.addEventListener('input', renderTemplates);
+  renderTemplates();
 });
