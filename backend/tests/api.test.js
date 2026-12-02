@@ -860,4 +860,71 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
     const delByA = await request(app).delete(`/api/chats/${threadId}`).set('Authorization', `Bearer ${userA.token}`);
     expect(delByA.status).toBe(200);
   });
+
+  test('31. Admin dashboard endpoints enforce RBAC, return system health, list users, and update roles', async () => {
+    const adminUser = await registerAndGetToken({
+      name: 'Admin Panel',
+      email: 'adminpanel@example.com',
+      password: 'password123',
+    });
+    const regularUser = await registerAndGetToken({
+      name: 'Regular Panel',
+      email: 'regularpanel@example.com',
+      password: 'password123',
+    });
+
+    // Promote adminUser directly in DB for test setup
+    const adminDoc = await User.findOneAndUpdate(
+      { email: 'adminpanel@example.com' },
+      { role: 'admin' },
+      { new: true }
+    );
+    const regularDoc = await User.findOne({ email: 'regularpanel@example.com' });
+
+    // Regular user is blocked from admin routes
+    const deniedHealth = await request(app)
+      .get('/api/admin/health')
+      .set('Authorization', `Bearer ${regularUser.token}`);
+    expect(deniedHealth.status).toBe(403);
+
+    // Admin can read system health
+    const healthRes = await request(app)
+      .get('/api/admin/health')
+      .set('Authorization', `Bearer ${adminUser.token}`);
+    expect(healthRes.status).toBe(200);
+    expect(healthRes.body.status).toBe('ok');
+    expect(healthRes.body.database.status).toBe('connected');
+    expect(healthRes.body.counts.users).toBeGreaterThanOrEqual(2);
+    expect(healthRes.body.runtime).toHaveProperty('uptimeSeconds');
+
+    // Admin can list users
+    const usersRes = await request(app)
+      .get('/api/admin/users?search=regularpanel')
+      .set('Authorization', `Bearer ${adminUser.token}`);
+    expect(usersRes.status).toBe(200);
+    expect(usersRes.body.users).toHaveLength(1);
+    expect(usersRes.body.users[0].role).toBe('user');
+
+    // Admin cannot demote themselves
+    const selfDemote = await request(app)
+      .patch(`/api/admin/users/${adminDoc._id}/role`)
+      .set('Authorization', `Bearer ${adminUser.token}`)
+      .send({ role: 'user' });
+    expect(selfDemote.status).toBe(400);
+
+    // Admin can promote regularUser to admin and back to user
+    const promoteRes = await request(app)
+      .patch(`/api/admin/users/${regularDoc._id}/role`)
+      .set('Authorization', `Bearer ${adminUser.token}`)
+      .send({ role: 'admin' });
+    expect(promoteRes.status).toBe(200);
+    expect(promoteRes.body.user.role).toBe('admin');
+
+    const demoteRes = await request(app)
+      .patch(`/api/admin/users/${regularDoc._id}/role`)
+      .set('Authorization', `Bearer ${adminUser.token}`)
+      .send({ role: 'user' });
+    expect(demoteRes.status).toBe(200);
+    expect(demoteRes.body.user.role).toBe('user');
+  });
 });
