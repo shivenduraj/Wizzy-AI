@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const historyList = document.getElementById('historyList');
   const featureFilter = document.getElementById('featureFilter');
+  const tagFilter = document.getElementById('tagFilter');
   const searchInput = document.getElementById('searchInput');
   const favoritesFilterBtn = document.getElementById('favoritesFilterBtn');
   const selectAllCheckbox = document.getElementById('selectAllCheckbox');
@@ -21,21 +22,43 @@ document.addEventListener('DOMContentLoaded', () => {
   const exportCsvBtn = document.getElementById('exportCsvBtn');
   const modalEl = document.getElementById('historyModal');
   const historyModal = new bootstrap.Modal(modalEl);
+  const tagModalEl = document.getElementById('tagModal');
+  const tagModal = tagModalEl ? new bootstrap.Modal(tagModalEl) : null;
+  const tagForm = document.getElementById('tagForm');
+  const tagsInput = document.getElementById('tagsInput');
 
   let allHistory = [];
   let filteredHistory = [];
   let selectedIds = new Set();
   let showFavoritesOnly = false;
   let activeModalRecord = null;
+  let activeTagRecordId = null;
 
   async function loadHistory() {
     try {
       const data = await apiFetch('/history');
       allHistory = data.history || [];
+      refreshTagFilterOptions();
       renderHistory();
     } catch (err) {
       historyList.innerHTML = '';
       showAlert('historyAlert', err.message || 'Failed to load history.');
+    }
+  }
+
+  function refreshTagFilterOptions() {
+    if (!tagFilter) return;
+    const current = tagFilter.value;
+    const uniqueTags = new Set();
+    allHistory.forEach((item) => {
+      (item.tags || []).forEach((t) => uniqueTags.add(t));
+    });
+    const sorted = Array.from(uniqueTags).sort();
+    tagFilter.innerHTML =
+      '<option value="all">All Tags</option>' +
+      sorted.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    if (sorted.includes(current)) {
+      tagFilter.value = current;
     }
   }
 
@@ -51,16 +74,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderHistory() {
     const selectedFeature = featureFilter.value;
+    const selectedTag = tagFilter ? tagFilter.value : 'all';
     const query = searchInput.value.trim().toLowerCase();
 
     filteredHistory = allHistory.filter((item) => {
       const matchesFav = !showFavoritesOnly || Boolean(item.isFavorite);
       const matchesFeature = selectedFeature === 'all' || item.feature === selectedFeature;
+      const matchesTag = selectedTag === 'all' || (item.tags || []).includes(selectedTag);
       const matchesQuery =
         !query ||
         item.userInput.toLowerCase().includes(query) ||
-        item.aiResponse.toLowerCase().includes(query);
-      return matchesFav && matchesFeature && matchesQuery;
+        item.aiResponse.toLowerCase().includes(query) ||
+        (item.tags || []).some((t) => t.toLowerCase().includes(query));
+      return matchesFav && matchesFeature && matchesTag && matchesQuery;
     });
 
     if (filteredHistory.length === 0) {
@@ -92,12 +118,20 @@ document.addEventListener('DOMContentLoaded', () => {
           <p class="fw-semibold mb-2 text-truncate" title="${escapeHtml(item.userInput)}">
             ${escapeHtml(item.userInput)}
           </p>
-          <p class="text-secondary small flex-grow-1 mb-3" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+          <p class="text-secondary small flex-grow-1 mb-2" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
             ${escapeHtml(item.aiResponse)}
           </p>
-          <div class="d-flex justify-content-end gap-2">
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            ${(item.tags || [])
+              .map((t) => `<span class="badge text-bg-secondary bg-opacity-50 fw-normal">#${escapeHtml(t)}</span>`)
+              .join('')}
+          </div>
+          <div class="d-flex flex-wrap justify-content-end gap-2">
             <button class="btn ${item.isFavorite ? 'btn-warning' : 'btn-outline-warning'} btn-sm fav-btn" data-id="${item._id}" title="${item.isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
               <i class="bi ${item.isFavorite ? 'bi-star-fill' : 'bi-star'}"></i>
+            </button>
+            <button class="btn btn-outline-secondary btn-sm tag-btn" data-id="${item._id}" title="Organize with tags">
+              <i class="bi bi-tag"></i>
             </button>
             <button class="btn ${item.isShared ? 'btn-success' : 'btn-outline-success'} btn-sm share-btn" data-id="${item._id}" title="${item.isShared ? 'Copy share link (click to toggle)' : 'Create public share link'}">
               <i class="bi bi-share"></i>
@@ -131,6 +165,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.fav-btn').forEach((btn) => {
       btn.addEventListener('click', () => toggleFavorite(btn.dataset.id));
+    });
+
+    document.querySelectorAll('.tag-btn').forEach((btn) => {
+      btn.addEventListener('click', () => openTagEditor(btn.dataset.id));
     });
 
     document.querySelectorAll('.share-btn').forEach((btn) => {
@@ -357,7 +395,56 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function openTagEditor(id) {
+    if (!tagModal) return;
+    const record = allHistory.find((item) => item._id === id);
+    if (!record) return;
+    activeTagRecordId = id;
+    if (tagsInput) tagsInput.value = (record.tags || []).join(', ');
+    tagModal.show();
+  }
+
+  document.querySelectorAll('.quick-tag-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!tagsInput) return;
+      const existing = tagsInput.value
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const tag = btn.dataset.tag;
+      if (!existing.includes(tag)) {
+        existing.push(tag);
+        tagsInput.value = existing.join(', ');
+      }
+    });
+  });
+
+  if (tagForm && tagModal) {
+    tagForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeTagRecordId) return;
+      const tags = (tagsInput?.value || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      try {
+        const data = await apiFetch(`/history/${activeTagRecordId}/tags`, {
+          method: 'PATCH',
+          body: JSON.stringify({ tags }),
+        });
+        allHistory = allHistory.map((item) => (item._id === activeTagRecordId ? data.record : item));
+        refreshTagFilterOptions();
+        renderHistory();
+        tagModal.hide();
+        showToast('Tags updated!');
+      } catch (err) {
+        showAlert('historyAlert', err.message || 'Failed to update tags.');
+      }
+    });
+  }
+
   featureFilter.addEventListener('change', renderHistory);
+  tagFilter?.addEventListener('change', renderHistory);
   searchInput.addEventListener('input', renderHistory);
 
   loadHistory();

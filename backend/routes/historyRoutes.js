@@ -8,6 +8,7 @@ const {
   toggleFavorite,
   toggleShare,
   getSharedHistory,
+  updateTags,
   getHistoryStats,
 } = require('../controllers/historyController');
 const { protect } = require('../middleware/authMiddleware');
@@ -26,6 +27,7 @@ router.get('/stats', getHistoryStats);
 router.get('/:id', getHistoryById);
 router.patch('/:id/favorite', toggleFavorite);
 router.patch('/:id/share', toggleShare);
+router.patch('/:id/tags', updateTags);
 router.delete('/:id', deleteHistory);
 
 module.exports = router;

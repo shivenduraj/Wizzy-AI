@@ -48,6 +48,10 @@ const aiHistorySchema = new mongoose.Schema(
       sparse: true,
       index: true,
     },
+    tags: {
+      type: [String],
+      default: [],
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

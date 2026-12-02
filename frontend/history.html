@@ -60,6 +60,9 @@
           <option value="Question Answering">Question Answering</option>
           <option value="Creative Content Generation">Creative Content Generation</option>
         </select>
+        <select id="tagFilter" class="form-select form-select-sm" style="width: auto; min-width: 130px;">
+          <option value="all">All Tags</option>
+        </select>
         <input type="search" id="searchInput" class="form-control form-control-sm" style="width: auto; min-width: 180px;" placeholder="Search history..." />
       </div>
     </div>
@@ -134,12 +137,40 @@
     </div>
   </div>
 
+  <!-- Tag Editor Modal -->
+  <div class="modal fade" id="tagModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content wizzy-modal">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold mb-0">Organize with Tags</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="tagForm">
+          <div class="modal-body">
+            <div class="d-flex flex-wrap gap-1 mb-2" id="quickTagPills">
+              <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 quick-tag-btn" data-tag="Work">Work</button>
+              <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 quick-tag-btn" data-tag="Study">Study</button>
+              <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 quick-tag-btn" data-tag="Coding">Coding</button>
+              <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 quick-tag-btn" data-tag="Personal">Personal</button>
+            </div>
+            <label for="tagsInput" class="form-label small">Tags (comma-separated, max 5)</label>
+            <input type="text" id="tagsInput" class="form-control form-control-sm" placeholder="Work, Coding" />
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-wizzy btn-sm">Save Tags</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <footer class="wizzy-footer">
     <div class="container text-center">Wizzy AI &bull; Intelligent Full Stack Web Application</div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261202share"></script>
-  <script src="js/history.js?v=20261202share"></script>
+  <script src="js/config.js?v=20261202tags"></script>
+  <script src="js/history.js?v=20261202tags"></script>
 </body>
 </html>
