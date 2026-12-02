@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shared AI Result – Wizzy AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="css/style.css?v=20261202share" rel="stylesheet" />
+</head>
+<body>
+  <nav class="navbar wizzy-navbar">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+        <span class="brand-icon"><i class="bi bi-stars"></i></span>
+        <span class="brand-logo">Wizzy AI</span>
+      </a>
+      <div class="d-flex gap-2" id="navAuthActions">
+        <a href="register.html" class="btn btn-wizzy btn-sm px-3">Try Wizzy AI</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-md-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        <div id="shareAlert"></div>
+        <div class="wizzy-card p-4 p-md-5" id="shareCard">
+          <div class="text-center py-4 text-secondary" id="shareLoading">
+            <div class="spinner-border spinner-border-sm me-2"></div>Loading shared AI result...
+          </div>
+          <div id="shareContent" class="d-none">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <span class="badge badge-feature mb-1" id="shareFeature"></span>
+                <div class="small text-secondary" id="shareDate"></div>
+              </div>
+              <button type="button" id="shareCopyBtn" class="btn btn-outline-wizzy btn-sm">
+                <i class="bi bi-clipboard me-1"></i>Copy Response
+              </button>
+            </div>
+            <h6 class="text-secondary text-uppercase small fw-bold">Prompt</h6>
+            <div class="ai-output-box mb-4" style="min-height: 70px;" id="shareInput"></div>
+            <h6 class="text-secondary text-uppercase small fw-bold">AI Response</h6>
+            <div class="ai-output-box" id="shareOutput"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="wizzy-footer">
+    <div class="container text-center">Wizzy AI &bull; Shared Read-Only AI Result</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js?v=20261202share"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const { API_BASE_URL, renderMarkdown, formatDate, showAlert, showToast } = window.Wizzy;
+      const params = new URLSearchParams(window.location.search);
+      const shareId = params.get('id');
+
+      const loadingEl = document.getElementById('shareLoading');
+      const contentEl = document.getElementById('shareContent');
+
+      if (!shareId) {
+        loadingEl.classList.add('d-none');
+        return showAlert('shareAlert', 'Missing share link ID.');
+      }
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/history/shared/${encodeURIComponent(shareId)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Shared record not found.');
+        }
+
+        const rec = data.record;
+        document.getElementById('shareFeature').textContent = rec.feature;
+        document.getElementById('shareDate').textContent = formatDate(rec.createdAt);
+        document.getElementById('shareInput').textContent = rec.userInput;
+        document.getElementById('shareOutput').innerHTML = renderMarkdown(rec.aiResponse);
+
+        loadingEl.classList.add('d-none');
+        contentEl.classList.remove('d-none');
+
+        document.getElementById('shareCopyBtn').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(rec.aiResponse);
+            showToast('Copied response to clipboard!');
+          } catch {
+            showToast('Could not copy text.', 'warning');
+          }
+        });
+      } catch (err) {
+        loadingEl.classList.add('d-none');
+        showAlert('shareAlert', err.message || 'Could not load shared result.');
+      }
+    });
+  </script>
+</body>
+</html>

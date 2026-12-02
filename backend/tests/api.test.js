@@ -713,4 +713,44 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
       .set('Authorization', `Bearer ${token}`);
     expect(historyRes.body.history).toHaveLength(0);
   });
+
+  test('27. Shareable public read-only link enables, serves publicly, and can be revoked', async () => {
+    const { token } = await registerAndGetToken();
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Shared AI response.' }] } }],
+      }),
+    });
+
+    const aiRes = await request(app)
+      .post('/api/ai/generate')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ text: 'Shareable prompt' });
+    const id = aiRes.body.historyId;
+
+    const shareOn = await request(app)
+      .patch(`/api/history/${id}/share`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(shareOn.status).toBe(200);
+    expect(shareOn.body.record.isShared).toBe(true);
+    const { shareId } = shareOn.body.record;
+    expect(shareId).toBeDefined();
+
+    // Public read without Authorization header
+    const pubGet = await request(app).get(`/api/history/shared/${shareId}`);
+    expect(pubGet.status).toBe(200);
+    expect(pubGet.body.record.aiResponse).toBe('Shared AI response.');
+    expect(pubGet.body.record.userId).toBeUndefined();
+
+    // Revoke share
+    const shareOff = await request(app)
+      .patch(`/api/history/${id}/share`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(shareOff.body.record.isShared).toBe(false);
+
+    const pubAfterRevoke = await request(app).get(`/api/history/shared/${shareId}`);
+    expect(pubAfterRevoke.status).toBe(404);
+  });
 });

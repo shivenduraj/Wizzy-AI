@@ -99,6 +99,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <button class="btn ${item.isFavorite ? 'btn-warning' : 'btn-outline-warning'} btn-sm fav-btn" data-id="${item._id}" title="${item.isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
               <i class="bi ${item.isFavorite ? 'bi-star-fill' : 'bi-star'}"></i>
             </button>
+            <button class="btn ${item.isShared ? 'btn-success' : 'btn-outline-success'} btn-sm share-btn" data-id="${item._id}" title="${item.isShared ? 'Copy share link (click to toggle)' : 'Create public share link'}">
+              <i class="bi bi-share"></i>
+            </button>
             <button class="btn btn-outline-primary btn-sm rerun-btn" data-id="${item._id}" title="Re-run in AI Workspace">
               <i class="bi bi-arrow-clockwise me-1"></i>Re-run
             </button>
@@ -128,6 +131,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.fav-btn').forEach((btn) => {
       btn.addEventListener('click', () => toggleFavorite(btn.dataset.id));
+    });
+
+    document.querySelectorAll('.share-btn').forEach((btn) => {
+      btn.addEventListener('click', () => toggleShareRecord(btn.dataset.id));
     });
 
     document.querySelectorAll('.rerun-btn').forEach((btn) => {
@@ -161,6 +168,30 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(data.record.isFavorite ? 'Added to favorites!' : 'Removed from favorites.');
     } catch (err) {
       showAlert('historyAlert', err.message || 'Failed to update favorite status.');
+    }
+  }
+
+  async function toggleShareRecord(id) {
+    try {
+      const data = await apiFetch(`/history/${id}/share`, { method: 'PATCH' });
+      allHistory = allHistory.map((item) => (item._id === id ? data.record : item));
+      if (activeModalRecord && activeModalRecord._id === id) {
+        activeModalRecord = data.record;
+      }
+      renderHistory();
+      if (data.record.isShared && data.record.shareId) {
+        const shareUrl = new URL(`share.html?id=${data.record.shareId}`, window.location.href).href;
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast('Public share link copied to clipboard!');
+        } catch {
+          showToast(`Share enabled: ${shareUrl}`);
+        }
+      } else {
+        showToast('Public share link disabled.');
+      }
+    } catch (err) {
+      showAlert('historyAlert', err.message || 'Failed to update share link.');
     }
   }
 
@@ -281,6 +312,11 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(`Exported ${filteredHistory.length} record(s) as CSV!`);
     });
   }
+
+  document.getElementById('modalShareBtn')?.addEventListener('click', () => {
+    if (!activeModalRecord) return;
+    toggleShareRecord(activeModalRecord._id);
+  });
 
   document.getElementById('modalRerunBtn')?.addEventListener('click', () => {
     if (!activeModalRecord) return;

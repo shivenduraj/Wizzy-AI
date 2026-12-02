@@ -39,6 +39,15 @@ const aiHistorySchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isShared: {
+      type: Boolean,
+      default: false,
+    },
+    shareId: {
+      type: String,
+      sparse: true,
+      index: true,
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },
