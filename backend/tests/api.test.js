@@ -975,4 +975,40 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
       }
     }
   });
+
+  test('33. Custom AI persona instructions save to profile and are prepended to AI prompts', async () => {
+    const { token } = await registerAndGetToken({
+      name: 'Persona User',
+      email: 'personauser@example.com',
+      password: 'password123',
+    });
+
+    const saveRes = await request(app)
+      .put('/api/users/profile')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ customInstructions: 'Respond like a pirate.' });
+    expect(saveRes.status).toBe(200);
+    expect(saveRes.body.user.customInstructions).toBe('Respond like a pirate.');
+
+    const profileRes = await request(app)
+      .get('/api/users/profile')
+      .set('Authorization', `Bearer ${token}`);
+    expect(profileRes.status).toBe(200);
+    expect(profileRes.body.user.customInstructions).toBe('Respond like a pirate.');
+
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: 'Ahoy!' }] } }] }),
+    });
+
+    const genRes = await request(app)
+      .post('/api/ai/summarize')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ text: 'Summarize this.' });
+    expect(genRes.status).toBe(200);
+
+    const fetchCallBody = JSON.parse(global.fetch.mock.calls[0][1].body);
+    const sentPrompt = fetchCallBody.contents[0].parts[0].text;
+    expect(sentPrompt).toContain('Respond like a pirate.');
+  });
 });
