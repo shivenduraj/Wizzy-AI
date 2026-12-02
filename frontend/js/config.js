@@ -61,6 +61,26 @@
     }
   });
 
+  // Delegated click handler for per-code-block Copy buttons
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.copy-code-block-btn');
+    if (!btn) return;
+    const wrapper = btn.closest('.wizzy-code-wrapper');
+    const codeEl = wrapper?.querySelector('code');
+    if (!codeEl) return;
+    try {
+      await navigator.clipboard.writeText(codeEl.textContent || '');
+      const prevHtml = btn.innerHTML;
+      btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied!';
+      showToast('Code copied to clipboard!');
+      setTimeout(() => {
+        btn.innerHTML = prevHtml;
+      }, 1500);
+    } catch {
+      showToast('Could not access clipboard.', 'warning');
+    }
+  });
+
   function getToken() {
     return localStorage.getItem(TOKEN_KEY);
   }
@@ -178,6 +198,22 @@
     let inList = false;
     let inCode = false;
     let codeLines = [];
+    let codeLang = '';
+
+    const buildCodeBlockHtml = (lang, codeArr) => {
+      const label = escapeHtml(lang || 'code');
+      return `
+        <div class="wizzy-code-wrapper mb-3 border border-secondary-subtle rounded-3 overflow-hidden">
+          <div class="d-flex justify-content-between align-items-center px-3 py-1 border-bottom border-secondary-subtle bg-dark bg-opacity-50 small">
+            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">${label}</span>
+            <button type="button" class="btn btn-sm btn-outline-wizzy copy-code-block-btn py-0 px-2" style="font-size: 0.75rem;">
+              <i class="bi bi-clipboard me-1"></i>Copy
+            </button>
+          </div>
+          <pre class="wizzy-code-block m-0 rounded-0 border-0"><code>${codeArr.join('\n')}</code></pre>
+        </div>
+      `;
+    };
 
     const formatInline = (text) =>
       text
@@ -192,10 +228,12 @@
         if (inList) { html.push('</ul>'); inList = false; }
         if (!inCode) {
           inCode = true;
+          codeLang = trimmed.slice(3).trim();
           codeLines = [];
         } else {
           inCode = false;
-          html.push(`<pre class="wizzy-code-block"><code>${codeLines.join('\n')}</code></pre>`);
+          html.push(buildCodeBlockHtml(codeLang, codeLines));
+          codeLang = '';
         }
         continue;
       }
@@ -227,7 +265,7 @@
 
     if (inList) html.push('</ul>');
     if (inCode && codeLines.length > 0) {
-      html.push(`<pre class="wizzy-code-block"><code>${codeLines.join('\n')}</code></pre>`);
+      html.push(buildCodeBlockHtml(codeLang, codeLines));
     }
     return html.join('');
   }
