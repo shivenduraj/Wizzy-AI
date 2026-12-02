@@ -1,0 +1,18 @@
+{
+  "name": "Wizzy AI – Intelligent Full Stack AI Platform",
+  "short_name": "Wizzy AI",
+  "description": "All-in-one AI text, chat, code, and vision workspace powered by Generative AI.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
