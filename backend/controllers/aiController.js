@@ -10,12 +10,14 @@ const FEATURE_MAP = {
   grammar: 'Grammar Correction',
   ask: 'Question Answering',
   creative: 'Creative Content Generation',
+  code: 'Code Assistant',
   'AI Text Generation': 'AI Text Generation',
   'Text Summarization': 'Text Summarization',
   'Content Rewriting': 'Content Rewriting',
   'Grammar Correction': 'Grammar Correction',
   'Question Answering': 'Question Answering',
   'Creative Content Generation': 'Creative Content Generation',
+  'Code Assistant': 'Code Assistant',
 };
 
 /**

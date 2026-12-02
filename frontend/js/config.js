@@ -167,6 +167,8 @@
     const lines = escaped.split(/\r?\n/);
     const html = [];
     let inList = false;
+    let inCode = false;
+    let codeLines = [];
 
     const formatInline = (text) =>
       text
@@ -176,6 +178,23 @@
 
     for (const line of lines) {
       const trimmed = line.trim();
+
+      if (trimmed.startsWith('```')) {
+        if (inList) { html.push('</ul>'); inList = false; }
+        if (!inCode) {
+          inCode = true;
+          codeLines = [];
+        } else {
+          inCode = false;
+          html.push(`<pre class="wizzy-code-block"><code>${codeLines.join('\n')}</code></pre>`);
+        }
+        continue;
+      }
+
+      if (inCode) {
+        codeLines.push(line);
+        continue;
+      }
 
       if (/^###\s+(.+)/.test(trimmed)) {
         if (inList) { html.push('</ul>'); inList = false; }
@@ -198,6 +217,9 @@
     }
 
     if (inList) html.push('</ul>');
+    if (inCode && codeLines.length > 0) {
+      html.push(`<pre class="wizzy-code-block"><code>${codeLines.join('\n')}</code></pre>`);
+    }
     return html.join('');
   }
 

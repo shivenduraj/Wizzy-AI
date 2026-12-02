@@ -655,4 +655,32 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
     const dbUser = await User.findById(user.id);
     expect(dbUser).toBeNull();
   });
+
+  test('25. Code Assistant feature streams code response and saves to MongoDB', async () => {
+    const { token } = await registerAndGetToken();
+
+    const encoder = new TextEncoder();
+    const ssePayload = 'data: {"candidates":[{"content":{"parts":[{"text":"```js\\nconsole.log(1);\\n```"}]}}]}\n\n';
+    const mockStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(ssePayload));
+        controller.close();
+      },
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, body: mockStream });
+
+    const res = await request(app)
+      .post('/api/ai/stream')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ feature: 'code', text: 'Print 1 in JS' });
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('"done":true');
+
+    const historyRes = await request(app)
+      .get('/api/history')
+      .set('Authorization', `Bearer ${token}`);
+    expect(historyRes.body.history[0].feature).toBe('Code Assistant');
+  });
 });

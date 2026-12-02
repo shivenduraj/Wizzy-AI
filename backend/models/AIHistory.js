@@ -9,6 +9,7 @@ const ALLOWED_FEATURES = [
   'Creative Content Generation',
   'AI Chat',
   'Image Analysis',
+  'Code Assistant',
 ];
 
 const aiHistorySchema = new mongoose.Schema(

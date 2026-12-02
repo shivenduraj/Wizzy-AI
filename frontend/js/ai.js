@@ -104,6 +104,34 @@ document.addEventListener('DOMContentLoaded', () => {
         { label: 'Explain Diagram', text: 'Explain the diagram, chart, or code shown in this image step by step.' },
       ],
     },
+    code: {
+      title: 'Code Assistant & Debugger',
+      endpoint: '/ai/code',
+      label: 'Paste code or describe the programming task',
+      placeholder: 'Paste buggy code, ask for an explanation, convert between languages, or request unit tests...',
+      presets: [
+        {
+          label: 'Explain Code',
+          text: 'Explain what this JavaScript function does line by line:\n\nconst debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };',
+          transformPrefix: 'Explain what this code does line by line and note any edge cases:\n\n',
+        },
+        {
+          label: 'Fix Bugs',
+          text: 'Find and fix the bugs in this code:\n\nasync function getUser(id) { const res = fetch("/api/users/" + id); return res.json; }',
+          transformPrefix: 'Find and fix any bugs or security issues in this code:\n\n',
+        },
+        {
+          label: 'Python → JS',
+          text: 'Convert this Python code to modern JavaScript:\n\ndef squares(nums):\n    return [x * x for x in nums if x % 2 == 0]',
+          transformPrefix: 'Convert this code to clean modern JavaScript:\n\n',
+        },
+        {
+          label: 'Unit Tests',
+          text: 'Write Jest unit tests for a function `isValidEmail(email)` that validates email addresses.',
+          transformPrefix: 'Write comprehensive unit tests for the following code:\n\n',
+        },
+      ],
+    },
   };
 
   let currentFeature = 'generate';
@@ -315,6 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'Creative Content Generation': 'creative',
     'AI Chat': 'chat',
     'Image Analysis': 'image',
+    'Code Assistant': 'code',
   };
 
   const urlParams = new URLSearchParams(window.location.search);
