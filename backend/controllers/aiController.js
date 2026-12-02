@@ -1,5 +1,6 @@
 const AIHistory = require('../models/AIHistory');
 const ChatThread = require('../models/ChatThread');
+const { getDailyQuotaStatus } = require('../middleware/rateLimitMiddleware');
 const {
   generateAIResponse,
   streamAIResponse,
@@ -282,6 +283,19 @@ async function enhancePrompt(req, res, next) {
   }
 }
 
+/**
+ * GET /api/ai/quota
+ * Returns the authenticated user's daily AI generation quota status.
+ */
+async function getQuotaStatus(req, res, next) {
+  try {
+    const quota = await getDailyQuotaStatus(req.user);
+    return res.status(200).json(quota);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   generateText,
   summarizeText,
@@ -293,4 +307,5 @@ module.exports = {
   streamChat,
   analyzeImage,
   enhancePrompt,
+  getQuotaStatus,
 };
