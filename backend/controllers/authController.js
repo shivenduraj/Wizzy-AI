@@ -77,6 +77,14 @@ async function login(req, res, next) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
+    const ua = String(req.headers['user-agent'] || 'Unknown').slice(0, 120);
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '')
+      .split(',')[0]
+      .trim()
+      .slice(0, 64);
+    user.loginHistory = [{ timestamp: new Date(), userAgent: ua, ip }, ...(user.loginHistory || [])].slice(0, 10);
+    await user.save({ validateBeforeSave: false });
+
     const token = signToken(user);
     return res.status(200).json({
       message: 'Login successful.',

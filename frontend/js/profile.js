@@ -2,7 +2,7 @@
  * Wizzy AI - Profile Page Logic
  */
 document.addEventListener('DOMContentLoaded', async () => {
-  const { requireAuth, apiFetch, setAuth, clearAuth, getToken, logout, showAlert, clearAlert, showToast, formatDate } = window.Wizzy;
+  const { requireAuth, apiFetch, setAuth, clearAuth, getToken, logout, showAlert, clearAlert, showToast, escapeHtml, formatDate } = window.Wizzy;
 
   if (!requireAuth()) return;
 
@@ -151,4 +151,53 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     });
   }
+
+  // Load Login Activity & Sessions
+  const sessionsListEl = document.getElementById('sessionsList');
+  const logoutAllBtn = document.getElementById('logoutAllBtn');
+
+  async function loadSessions() {
+    if (!sessionsListEl) return;
+    try {
+      const data = await apiFetch('/users/sessions');
+      const items = data.loginHistory || [];
+      if (items.length === 0) {
+        sessionsListEl.innerHTML = '<div class="text-secondary">No recent sign-in activity recorded yet.</div>';
+        return;
+      }
+      sessionsListEl.innerHTML = items
+        .map(
+          (entry, idx) => `
+        <div class="d-flex justify-content-between align-items-center py-2 ${idx < items.length - 1 ? 'border-bottom border-secondary-subtle' : ''}">
+          <div class="text-truncate me-3">
+            <i class="bi bi-laptop me-2 text-info"></i>
+            <span class="text-light">${escapeHtml(entry.userAgent || 'Browser')}</span>
+            ${entry.ip ? `<span class="text-secondary ms-2">(${escapeHtml(entry.ip)})</span>` : ''}
+          </div>
+          <span class="text-secondary text-nowrap">${formatDate(entry.timestamp)}</span>
+        </div>
+      `
+        )
+        .join('');
+    } catch (err) {
+      sessionsListEl.innerHTML = `<div class="text-danger">${escapeHtml(err.message || 'Failed to load sessions.')}</div>`;
+    }
+  }
+
+  if (logoutAllBtn) {
+    logoutAllBtn.addEventListener('click', async () => {
+      if (!confirm('Log out of all active sessions and devices?')) return;
+      logoutAllBtn.disabled = true;
+      try {
+        await apiFetch('/users/logout-all', { method: 'POST' });
+        clearAuth();
+        window.location.href = 'login.html?expired=1';
+      } catch (err) {
+        showToast(err.message || 'Failed to revoke sessions.', 'danger');
+        logoutAllBtn.disabled = false;
+      }
+    });
+  }
+
+  loadSessions();
 });

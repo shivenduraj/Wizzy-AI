@@ -753,4 +753,32 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
     const pubAfterRevoke = await request(app).get(`/api/history/shared/${shareId}`);
     expect(pubAfterRevoke.status).toBe(404);
   });
+
+  test('28. Login activity log records sign-ins and logout-all revokes all sessions', async () => {
+    await registerAndGetToken();
+
+    const loginRes = await request(app)
+      .post('/api/auth/login')
+      .set('User-Agent', 'WizzyTestBrowser/1.0')
+      .send({ email: sampleUser.email, password: sampleUser.password });
+    expect(loginRes.status).toBe(200);
+    const { token } = loginRes.body;
+
+    const sessRes = await request(app)
+      .get('/api/users/sessions')
+      .set('Authorization', `Bearer ${token}`);
+    expect(sessRes.status).toBe(200);
+    expect(sessRes.body.loginHistory).toHaveLength(1);
+    expect(sessRes.body.loginHistory[0].userAgent).toContain('WizzyTestBrowser');
+
+    const logoutAllRes = await request(app)
+      .post('/api/users/logout-all')
+      .set('Authorization', `Bearer ${token}`);
+    expect(logoutAllRes.status).toBe(200);
+
+    const afterRevoke = await request(app)
+      .get('/api/users/sessions')
+      .set('Authorization', `Bearer ${token}`);
+    expect(afterRevoke.status).toBe(401);
+  });
 });
