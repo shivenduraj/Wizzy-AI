@@ -28,6 +28,9 @@ function buildPrompt(feature, text, options = {}) {
     case 'Creative Content Generation':
       basePrompt = `Generate creative, engaging, and original content based on the following prompt:\n\n${text}`;
       break;
+    case 'Code Assistant':
+      basePrompt = `You are an expert software engineer. Help with the following code or programming request clearly, using fenced code blocks (\`\`\`) for any code:\n\n${text}`;
+      break;
     default:
       basePrompt = text;
   }
