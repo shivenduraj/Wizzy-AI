@@ -50,6 +50,15 @@
       });
       targetParent.insertBefore(toggleBtn, targetParent.firstChild);
     }
+
+    const storedUser = getStoredUser();
+    const navbarNav = document.querySelector('.navbar-nav');
+    if (storedUser && storedUser.role === 'admin' && navbarNav && !navbarNav.querySelector('a[href="admin.html"]')) {
+      const li = document.createElement('li');
+      li.className = 'nav-item';
+      li.innerHTML = '<a class="nav-link" href="admin.html"><i class="bi bi-shield-lock me-1"></i>Admin</a>';
+      navbarNav.appendChild(li);
+    }
   });
 
   function getToken() {
