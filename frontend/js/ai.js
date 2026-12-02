@@ -141,6 +141,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let customPresets = [];
   let selectedImageBase64 = '';
   let selectedImageMime = '';
+  let isCompareMode = false;
+  let variantAText = '';
+  let variantBText = '';
 
   const pills = document.querySelectorAll('.feature-pill');
   const titleEl = document.getElementById('selectedFeatureTitle');
@@ -163,6 +166,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const newChatBtn = document.getElementById('newChatBtn');
   const voiceInputBtn = document.getElementById('voiceInputBtn');
   const readAloudBtn = document.getElementById('readAloudBtn');
+  const compareModeBtn = document.getElementById('compareModeBtn');
+  const compareControls = document.getElementById('compareControls');
+  const compareLengthB = document.getElementById('compareLengthB');
+  const compareOutputBox = document.getElementById('compareOutputBox');
+  const outputBoxA = document.getElementById('outputBoxA');
+  const outputBoxB = document.getElementById('outputBoxB');
   const savePresetBtn = document.getElementById('savePresetBtn');
   const savePresetModalEl = document.getElementById('savePresetModal');
   const savePresetModal = savePresetModalEl ? new bootstrap.Modal(savePresetModalEl) : null;
@@ -292,6 +301,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (imageUploadContainer) imageUploadContainer.classList.toggle('d-none', key !== 'image');
     if (outputOptionsContainer) outputOptionsContainer.classList.toggle('d-none', key === 'chat' || key === 'image');
     if (newChatBtn) newChatBtn.classList.toggle('d-none', key !== 'chat');
+    if (compareModeBtn) {
+      const supportsCompare = key !== 'chat' && key !== 'image';
+      compareModeBtn.classList.toggle('d-none', !supportsCompare);
+      if (!supportsCompare && isCompareMode) {
+        setCompareMode(false);
+      }
+    }
     renderPresets(cfg.presets);
     if (key === 'chat') {
       renderChatThread();
@@ -515,6 +531,34 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function setCompareMode(enabled) {
+    isCompareMode = enabled;
+    if (compareModeBtn) {
+      compareModeBtn.classList.toggle('btn-info', enabled);
+      compareModeBtn.classList.toggle('btn-outline-info', !enabled);
+    }
+    if (compareControls) compareControls.classList.toggle('d-none', !enabled);
+    if (compareOutputBox) compareOutputBox.classList.toggle('d-none', !enabled);
+    if (outputBox) outputBox.classList.toggle('d-none', enabled);
+  }
+
+  if (compareModeBtn) {
+    compareModeBtn.addEventListener('click', () => setCompareMode(!isCompareMode));
+  }
+
+  document.querySelectorAll('.copy-variant-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.variant === 'A' ? variantAText : variantBText;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`Copied Variant ${btn.dataset.variant}!`);
+      } catch {
+        showToast('Could not copy text.', 'warning');
+      }
+    });
+  });
+
   if (chooseImageBtn && imageFileInput) {
     chooseImageBtn.addEventListener('click', () => imageFileInput.click());
 
@@ -627,6 +671,51 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (currentFeature === 'code' && codeLanguageSelect) {
       payload.codeLanguage = codeLanguageSelect.value;
+    }
+
+    if (isCompareMode && currentFeature !== 'chat' && currentFeature !== 'image') {
+      const cfg = FEATURES[currentFeature];
+      const lenA = outputLengthSelect?.value || 'medium';
+      const lenB = compareLengthB?.value || 'detailed';
+
+      document.getElementById('variantALabel').textContent = `Variant A (${lenA})`;
+      document.getElementById('variantBLabel').textContent = `Variant B (${lenB})`;
+      document.querySelectorAll('.copy-variant-btn').forEach((b) => { b.disabled = true; });
+      outputBoxA.innerHTML = '<div class="text-center py-4 text-secondary"><div class="spinner-border spinner-border-sm"></div></div>';
+      outputBoxB.innerHTML = '<div class="text-center py-4 text-secondary"><div class="spinner-border spinner-border-sm"></div></div>';
+
+      generateBtn.disabled = true;
+      generateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Comparing...';
+
+      try {
+        const resA = await apiFetch(cfg.endpoint, {
+          method: 'POST',
+          body: JSON.stringify({ ...payload, length: lenA }),
+        });
+        variantAText = resA.response || '';
+        outputBoxA.innerHTML = renderMarkdown(variantAText);
+
+        const resB = await apiFetch(cfg.endpoint, {
+          method: 'POST',
+          body: JSON.stringify({ ...payload, length: lenB }),
+        });
+        variantBText = resB.response || '';
+        outputBoxB.innerHTML = renderMarkdown(variantBText);
+        lastGeneratedText = variantAText;
+        document.querySelectorAll('.copy-variant-btn').forEach((b) => { b.disabled = false; });
+        copyBtn.disabled = false;
+        saveBtn.disabled = false;
+        if (exportMdBtn) exportMdBtn.disabled = false;
+        if (readAloudBtn) readAloudBtn.disabled = false;
+        saveStatusText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Both variants saved to history.';
+        showToast('A/B comparison ready!');
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Comparison failed.');
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = '<i class="bi bi-stars me-2"></i>Generate Response <span class="small opacity-75 ms-1 d-none d-sm-inline">(⌘/Ctrl+↵)</span>';
+      }
+      return;
     }
 
     generateBtn.disabled = true;

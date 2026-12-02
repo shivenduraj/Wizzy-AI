@@ -217,7 +217,10 @@
         <div class="wizzy-card p-3 h-100 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <h5 class="fw-semibold mb-0">AI Response</h5>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-1">
+              <button id="compareModeBtn" class="btn btn-outline-info btn-sm" type="button" title="Compare two outputs side-by-side (A/B Mode)">
+                <i class="bi bi-layout-split me-1"></i>A/B
+              </button>
               <button id="newChatBtn" class="btn btn-outline-warning btn-sm d-none">
                 <i class="bi bi-plus-circle me-1"></i>New Chat
               </button>
@@ -236,10 +239,40 @@
             </div>
           </div>
 
+          <!-- A/B Compare Controls (visible when A/B mode is active) -->
+          <div id="compareControls" class="d-none mb-2">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-transparent text-secondary border-secondary-subtle">Variant B Length</span>
+              <select id="compareLengthB" class="form-select">
+                <option value="detailed" selected>Detailed</option>
+                <option value="medium">Medium</option>
+                <option value="short">Short</option>
+              </select>
+            </div>
+          </div>
+
           <div id="outputBox" class="ai-output-box flex-grow-1">
             <div class="text-secondary text-center py-5">
               <i class="bi bi-robot fs-1 d-block mb-2 opacity-50"></i>
               Your AI-generated response will appear here.
+            </div>
+          </div>
+
+          <!-- A/B Side-by-Side Output Container -->
+          <div id="compareOutputBox" class="row g-2 flex-grow-1 d-none">
+            <div class="col-md-6 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge badge-feature" id="variantALabel">Variant A</span>
+                <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 copy-variant-btn" data-variant="A" disabled>Copy A</button>
+              </div>
+              <div id="outputBoxA" class="ai-output-box flex-grow-1 small" style="min-height: 150px;"></div>
+            </div>
+            <div class="col-md-6 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge badge-feature" id="variantBLabel">Variant B</span>
+                <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 copy-variant-btn" data-variant="B" disabled>Copy B</button>
+              </div>
+              <div id="outputBoxB" class="ai-output-box flex-grow-1 small" style="min-height: 150px;"></div>
             </div>
           </div>
 
@@ -280,7 +313,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="js/config.js?v=20261202codelang"></script>
-  <script src="js/ai.js?v=20261202codelang"></script>
+  <script src="js/config.js?v=20261202ab2"></script>
+  <script src="js/ai.js?v=20261202ab2"></script>
 </body>
 </html>
