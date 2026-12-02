@@ -474,4 +474,22 @@ async function analyzeImageWithAI(imageBase64, mimeType, promptText) {
   throw lastError;
 }
 
-module.exports = { generateAIResponse, streamAIResponse, streamChatResponse, analyzeImageWithAI, buildPrompt };
+async function enhancePromptWithAI(rawPrompt) {
+  const instruction =
+    'Rewrite and enhance the following user prompt so it is clear, specific, and well-structured for an AI assistant. Return ONLY the improved prompt text with no extra commentary or quotes:\n\n' +
+    rawPrompt;
+  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+  if (provider === 'openai') {
+    return callOpenAI(instruction);
+  }
+  return callGemini(instruction);
+}
+
+module.exports = {
+  generateAIResponse,
+  streamAIResponse,
+  streamChatResponse,
+  analyzeImageWithAI,
+  enhancePromptWithAI,
+  buildPrompt,
+};

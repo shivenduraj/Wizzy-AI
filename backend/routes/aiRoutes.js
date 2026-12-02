@@ -9,6 +9,7 @@ const {
   streamAIFeature,
   streamChat,
   analyzeImage,
+  enhancePrompt,
 } = require('../controllers/aiController');
 const { protect } = require('../middleware/authMiddleware');
 const { aiLimiter } = require('../middleware/rateLimitMiddleware');
@@ -20,6 +21,7 @@ router.use(protect, aiLimiter);
 router.post('/stream', streamAIFeature);
 router.post('/chat/stream', streamChat);
 router.post('/image-analyze', analyzeImage);
+router.post('/enhance-prompt', enhancePrompt);
 router.post('/generate', generateText);
 router.post('/summarize', summarizeText);
 router.post('/rewrite', rewriteContent);

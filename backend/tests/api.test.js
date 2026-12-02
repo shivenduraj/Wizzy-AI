@@ -683,4 +683,34 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
       .set('Authorization', `Bearer ${token}`);
     expect(historyRes.body.history[0].feature).toBe('Code Assistant');
   });
+
+  test('26. Enhance prompt validates input and returns improved prompt without saving history', async () => {
+    const { token } = await registerAndGetToken();
+
+    const emptyRes = await request(app)
+      .post('/api/ai/enhance-prompt')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ text: '  ' });
+    expect(emptyRes.status).toBe(400);
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Write a detailed 3-paragraph summary of cloud computing.' }] } }],
+      }),
+    });
+
+    const okRes = await request(app)
+      .post('/api/ai/enhance-prompt')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ text: 'cloud computing' });
+
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.enhancedPrompt).toContain('cloud computing');
+
+    const historyRes = await request(app)
+      .get('/api/history')
+      .set('Authorization', `Bearer ${token}`);
+    expect(historyRes.body.history).toHaveLength(0);
+  });
 });
