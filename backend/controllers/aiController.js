@@ -31,7 +31,7 @@ const FEATURE_MAP = {
  */
 async function handleAIFeature(req, res, next, featureName) {
   try {
-    const { text, tone, language, length } = req.body || {};
+    const { text, tone, language, length, codeLanguage } = req.body || {};
 
     if (!text || typeof text !== 'string' || text.trim().length === 0) {
       return res.status(400).json({ message: 'Input text is required and cannot be empty.' });
@@ -44,7 +44,7 @@ async function handleAIFeature(req, res, next, featureName) {
       });
     }
 
-    const aiResponse = await generateAIResponse(featureName, trimmedInput, { tone, language, length });
+    const aiResponse = await generateAIResponse(featureName, trimmedInput, { tone, language, length, codeLanguage });
 
     const record = await AIHistory.create({
       userId: req.user._id,
@@ -76,7 +76,7 @@ const generateCreative = (req, res, next) => handleAIFeature(req, res, next, 'Cr
  * Streams AI response chunks via Server-Sent Events (SSE) and persists history on completion.
  */
 async function streamAIFeature(req, res) {
-  const { feature, text, tone, language, length } = req.body || {};
+  const { feature, text, tone, language, length, codeLanguage } = req.body || {};
   const resolvedFeature = FEATURE_MAP[feature] || 'AI Text Generation';
 
   if (!text || typeof text !== 'string' || text.trim().length === 0) {
@@ -98,7 +98,7 @@ async function streamAIFeature(req, res) {
   }
 
   try {
-    const fullResponse = await streamAIResponse(resolvedFeature, trimmedInput, { tone, language, length }, (chunk) => {
+    const fullResponse = await streamAIResponse(resolvedFeature, trimmedInput, { tone, language, length, codeLanguage }, (chunk) => {
       res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
     });
 

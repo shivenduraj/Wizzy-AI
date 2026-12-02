@@ -149,6 +149,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const charCountEl = document.getElementById('charCount');
   const toneContainer = document.getElementById('toneContainer');
   const toneSelect = document.getElementById('rewriteTone');
+  const codeLanguageContainer = document.getElementById('codeLanguageContainer');
+  const codeLanguageSelect = document.getElementById('codeLanguage');
   const outputOptionsContainer = document.getElementById('outputOptionsContainer');
   const outputLanguageSelect = document.getElementById('outputLanguage');
   const outputLengthSelect = document.getElementById('outputLength');
@@ -286,6 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
     labelEl.textContent = cfg.label;
     inputEl.placeholder = cfg.placeholder;
     toneContainer.classList.toggle('d-none', key !== 'rewrite');
+    if (codeLanguageContainer) codeLanguageContainer.classList.toggle('d-none', key !== 'code');
     if (imageUploadContainer) imageUploadContainer.classList.toggle('d-none', key !== 'image');
     if (outputOptionsContainer) outputOptionsContainer.classList.toggle('d-none', key === 'chat' || key === 'image');
     if (newChatBtn) newChatBtn.classList.toggle('d-none', key !== 'chat');
@@ -621,6 +624,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     if (currentFeature === 'rewrite') {
       payload.tone = toneSelect.value;
+    }
+    if (currentFeature === 'code' && codeLanguageSelect) {
+      payload.codeLanguage = codeLanguageSelect.value;
     }
 
     generateBtn.disabled = true;
