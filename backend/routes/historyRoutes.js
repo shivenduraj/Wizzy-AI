@@ -6,11 +6,16 @@ const {
   bulkDeleteHistory,
   clearAllHistory,
   toggleFavorite,
+  toggleShare,
+  getSharedHistory,
   getHistoryStats,
 } = require('../controllers/historyController');
 const { protect } = require('../middleware/authMiddleware');
 
 const router = express.Router();
+
+// Public read-only route for shared items
+router.get('/shared/:shareId', getSharedHistory);
 
 router.use(protect);
 
@@ -20,6 +25,7 @@ router.post('/bulk-delete', bulkDeleteHistory);
 router.get('/stats', getHistoryStats);
 router.get('/:id', getHistoryById);
 router.patch('/:id/favorite', toggleFavorite);
+router.patch('/:id/share', toggleShare);
 router.delete('/:id', deleteHistory);
 
 module.exports = router;

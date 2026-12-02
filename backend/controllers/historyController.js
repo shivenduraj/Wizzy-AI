@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const AIHistory = require('../models/AIHistory');
 
 /**
@@ -232,6 +233,61 @@ async function getHistoryStats(req, res, next) {
   }
 }
 
+/**
+ * PATCH /api/history/:id/share
+ * Enables or disables a public read-only share link for a history record owned by the user.
+ */
+async function toggleShare(req, res, next) {
+  try {
+    const record = await AIHistory.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+
+    if (!record) {
+      return res.status(404).json({ message: 'History record not found.' });
+    }
+
+    record.isShared = !record.isShared;
+    if (record.isShared && !record.shareId) {
+      record.shareId = crypto.randomBytes(12).toString('hex');
+    }
+    await record.save();
+
+    return res.status(200).json({ record });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * GET /api/history/shared/:shareId
+ * Public read-only endpoint returning only safe fields for a shared history record.
+ */
+async function getSharedHistory(req, res, next) {
+  try {
+    const { shareId } = req.params;
+    if (!shareId || typeof shareId !== 'string') {
+      return res.status(404).json({ message: 'Shared record not found.' });
+    }
+
+    const record = await AIHistory.findOne({
+      shareId,
+      isShared: true,
+    })
+      .select('feature userInput aiResponse createdAt -_id')
+      .lean();
+
+    if (!record) {
+      return res.status(404).json({ message: 'Shared record not found or sharing was disabled.' });
+    }
+
+    return res.status(200).json({ record });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getHistory,
   getHistoryById,
@@ -239,5 +295,7 @@ module.exports = {
   bulkDeleteHistory,
   clearAllHistory,
   toggleFavorite,
+  toggleShare,
+  getSharedHistory,
   getHistoryStats,
 };
