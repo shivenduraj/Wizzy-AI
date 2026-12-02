@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const nameInput = document.getElementById('profileName');
   const emailInput = document.getElementById('profileEmail');
+  const customInstructionsInput = document.getElementById('customInstructions');
   const displayNameEl = document.getElementById('profileDisplayName');
   const memberSinceEl = document.getElementById('profileMemberSince');
   const profileForm = document.getElementById('profileForm');
@@ -30,6 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const name = nameInput.value.trim();
     const email = emailInput.value.trim();
+    const customInstructions = (customInstructionsInput?.value || '').trim();
 
     if (name.length < 2) {
       return showAlert('profileAlert', 'Name must be at least 2 characters.');
@@ -44,7 +46,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const data = await apiFetch('/users/profile', {
         method: 'PUT',
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({ name, email, customInstructions }),
       });
 
       setAuth(getToken(), data.user);
@@ -62,9 +64,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   function populateProfile(user) {
     nameInput.value = user.name || '';
     emailInput.value = user.email || '';
+    if (customInstructionsInput) {
+      customInstructionsInput.value = user.customInstructions || '';
+    }
     displayNameEl.textContent = user.name || 'User';
     memberSinceEl.textContent = user.createdAt ? `Member since ${formatDate(user.createdAt)}` : '';
   }
+
+  document.querySelectorAll('.persona-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (customInstructionsInput) {
+        customInstructionsInput.value = chip.dataset.persona || '';
+        customInstructionsInput.focus();
+      }
+    });
+  });
 
   // Change Password Form
   const passwordForm = document.getElementById('passwordForm');

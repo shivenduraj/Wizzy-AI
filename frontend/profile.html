@@ -59,9 +59,30 @@
               <label for="profileName" class="form-label">Full Name</label>
               <input type="text" class="form-control" id="profileName" required minlength="2" maxlength="80" />
             </div>
-            <div class="mb-4">
+            <div class="mb-3">
               <label for="profileEmail" class="form-label">Email Address</label>
               <input type="email" class="form-control" id="profileEmail" required />
+            </div>
+            <div class="mb-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                <label for="customInstructions" class="form-label mb-0">
+                  Default AI Persona / Custom Instructions <span class="text-secondary small">(optional)</span>
+                </label>
+                <div class="d-flex flex-wrap gap-1">
+                  <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 persona-chip" data-persona="">Default</button>
+                  <button type="button" class="btn btn-outline-info btn-sm py-0 px-2 persona-chip" data-persona="Be concise, direct, and use bullet points.">Concise</button>
+                  <button type="button" class="btn btn-outline-info btn-sm py-0 px-2 persona-chip" data-persona="Respond like a senior full-stack software engineer with clean runnable examples.">Senior Dev</button>
+                  <button type="button" class="btn btn-outline-info btn-sm py-0 px-2 persona-chip" data-persona="Explain concepts like a friendly tutor with simple analogies.">Friendly Tutor</button>
+                </div>
+              </div>
+              <textarea
+                id="customInstructions"
+                class="form-control"
+                rows="3"
+                maxlength="500"
+                placeholder="e.g., Always reply concisely with bullet points and practical examples..."
+              ></textarea>
+              <div class="form-text text-secondary">Automatically applied to your AI Workspace generations (max 500 chars).</div>
             </div>
             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
               <button type="submit" class="btn btn-wizzy px-4" id="saveProfileBtn">
@@ -166,7 +187,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261202sess"></script>
-  <script src="js/profile.js?v=20261202sess"></script>
+  <script src="js/config.js?v=20261203persona"></script>
+  <script src="js/profile.js?v=20261203persona"></script>
 </body>
 </html>

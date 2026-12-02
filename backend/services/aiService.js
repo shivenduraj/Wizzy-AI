@@ -51,7 +51,11 @@ function buildPrompt(feature, text, options = {}) {
     extras.push(`Write the entire response in ${options.language}.`);
   }
 
-  return extras.length > 0 ? `${basePrompt}\n\nAdditional requirements: ${extras.join(' ')}` : basePrompt;
+  const withExtras = extras.length > 0 ? `${basePrompt}\n\nAdditional requirements: ${extras.join(' ')}` : basePrompt;
+  if (options.customInstructions && typeof options.customInstructions === 'string' && options.customInstructions.trim()) {
+    return `User's custom AI persona / instructions: ${options.customInstructions.trim()}\n\n${withExtras}`;
+  }
+  return withExtras;
 }
 
 async function callGeminiOnce(prompt, model, apiKey) {

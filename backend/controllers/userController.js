@@ -11,6 +11,7 @@ async function getProfile(req, res) {
       id: req.user._id,
       name: req.user.name,
       email: req.user.email,
+      customInstructions: req.user.customInstructions || '',
       createdAt: req.user.createdAt,
     },
   });
@@ -21,7 +22,7 @@ async function getProfile(req, res) {
  */
 async function updateProfile(req, res, next) {
   try {
-    const { name, email } = req.body || {};
+    const { name, email, customInstructions } = req.body || {};
     const updates = {};
 
     if (name !== undefined) {
@@ -46,6 +47,13 @@ async function updateProfile(req, res, next) {
       updates.email = normalizedEmail;
     }
 
+    if (customInstructions !== undefined) {
+      if (typeof customInstructions !== 'string' || customInstructions.trim().length > 500) {
+        return res.status(400).json({ message: 'Custom instructions must be at most 500 characters.' });
+      }
+      updates.customInstructions = customInstructions.trim();
+    }
+
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ message: 'No valid fields provided for update.' });
     }
@@ -62,6 +70,7 @@ async function updateProfile(req, res, next) {
         id: updatedUser._id,
         name: updatedUser.name,
         email: updatedUser.email,
+        customInstructions: updatedUser.customInstructions || '',
         createdAt: updatedUser.createdAt,
       },
     });

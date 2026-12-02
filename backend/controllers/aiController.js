@@ -46,7 +46,13 @@ async function handleAIFeature(req, res, next, featureName) {
       });
     }
 
-    const aiResponse = await generateAIResponse(featureName, trimmedInput, { tone, language, length, codeLanguage });
+    const aiResponse = await generateAIResponse(featureName, trimmedInput, {
+      tone,
+      language,
+      length,
+      codeLanguage,
+      customInstructions: req.user.customInstructions,
+    });
 
     const record = await AIHistory.create({
       userId: req.user._id,
@@ -100,7 +106,11 @@ async function streamAIFeature(req, res) {
   }
 
   try {
-    const fullResponse = await streamAIResponse(resolvedFeature, trimmedInput, { tone, language, length, codeLanguage }, (chunk) => {
+    const fullResponse = await streamAIResponse(
+      resolvedFeature,
+      trimmedInput,
+      { tone, language, length, codeLanguage, customInstructions: req.user.customInstructions },
+      (chunk) => {
       res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
     });
 
