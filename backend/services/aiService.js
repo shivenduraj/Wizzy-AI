@@ -44,7 +44,7 @@ function buildPrompt(feature, text, options = {}) {
   if (options.length === 'short') {
     extras.push('Keep the response brief and concise (around 2-4 sentences or a few short bullet points).');
   } else if (options.length === 'detailed') {
-    extras.push('Provide a thorough, comprehensive, and well-structured response.');
+    extras.push('Provide a thorough, well-structured response (around 4-6 clear, complete sections).');
   }
 
   if (options.language && options.language !== 'Default' && options.language !== 'English') {
@@ -68,7 +68,7 @@ async function callGeminiOnce(prompt, model, apiKey) {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 4096,
         },
       }),
       signal: controller.signal,

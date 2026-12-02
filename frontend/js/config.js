@@ -204,7 +204,7 @@
         html.push(`<h5 class="fw-bold text-info mt-3 mb-2">${formatInline(trimmed.replace(/^##\s+/, ''))}</h5>`);
       } else if (/^#\s+(.+)/.test(trimmed)) {
         if (inList) { html.push('</ul>'); inList = false; }
-        html.push(`<h5 class="fw-bold text-white mt-3 mb-2">${formatInline(trimmed.replace(/^#\s+/, ''))}</h5>`);
+        html.push(`<h5 class="fw-bold text-body mt-3 mb-2">${formatInline(trimmed.replace(/^#\s+/, ''))}</h5>`);
       } else if (/^[-*]\s+(.+)/.test(trimmed)) {
         if (!inList) { html.push('<ul class="mb-2 ps-3">'); inList = true; }
         html.push(`<li class="mb-1">${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
