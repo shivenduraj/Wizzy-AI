@@ -180,6 +180,9 @@
               <label for="userInput" class="form-label mb-0" id="inputLabel">Enter your prompt or instructions</label>
               <div class="d-flex gap-1">
                 <input type="file" id="docFileInput" class="d-none" accept=".txt,.md,.csv,.json,.log,.pdf" />
+                <button type="button" id="openTemplatesBtn" class="btn btn-outline-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#templatesModal" title="Browse curated prompt templates">
+                  <i class="bi bi-grid me-1"></i>Templates
+                </button>
                 <button type="button" id="savePresetBtn" class="btn btn-outline-success btn-sm text-nowrap" title="Save current prompt as a custom preset">
                   <i class="bi bi-bookmark-plus me-1"></i>Save
                 </button>
@@ -326,13 +329,41 @@
     </div>
   </div>
 
+  <!-- Curated Prompt Templates Modal -->
+  <div class="modal fade" id="templatesModal" tabindex="-1" aria-labelledby="templatesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content bg-body border border-secondary-subtle shadow-lg">
+        <div class="modal-header border-secondary-subtle">
+          <h5 class="modal-title fw-bold" id="templatesModalLabel">
+            <i class="bi bi-grid me-2 text-primary"></i>Prompt Templates Gallery
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex flex-wrap gap-1" id="templateCategoryPills">
+              <button type="button" class="btn btn-sm btn-primary template-cat-btn" data-category="All">All</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary template-cat-btn" data-category="Writing">Writing</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary template-cat-btn" data-category="Coding">Coding</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary template-cat-btn" data-category="Learning">Learning</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary template-cat-btn" data-category="Marketing">Marketing</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary template-cat-btn" data-category="Productivity">Productivity</button>
+            </div>
+            <input type="text" id="templateSearchInput" class="form-control form-control-sm" style="max-width: 220px;" placeholder="Search templates..." />
+          </div>
+          <div class="row g-3" id="templatesGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <footer class="wizzy-footer">
     <div class="container text-center">Wizzy AI &bull; Intelligent Full Stack Web Application</div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="js/config.js?v=20261202quota"></script>
-  <script src="js/ai.js?v=20261202quota"></script>
+  <script src="js/config.js?v=20261203templates"></script>
+  <script src="js/ai.js?v=20261203templates"></script>
 </body>
 </html>
