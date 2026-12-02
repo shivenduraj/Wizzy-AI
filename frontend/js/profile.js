@@ -2,7 +2,7 @@
  * Wizzy AI - Profile Page Logic
  */
 document.addEventListener('DOMContentLoaded', async () => {
-  const { requireAuth, apiFetch, setAuth, getToken, logout, showAlert, clearAlert, showToast, formatDate } = window.Wizzy;
+  const { requireAuth, apiFetch, setAuth, clearAuth, getToken, logout, showAlert, clearAlert, showToast, formatDate } = window.Wizzy;
 
   if (!requireAuth()) return;
 
@@ -104,6 +104,50 @@ document.addEventListener('DOMContentLoaded', async () => {
       } finally {
         changePasswordBtn.disabled = false;
         changePasswordBtn.innerHTML = '<i class="bi bi-shield-lock me-1"></i>Update Password';
+      }
+    });
+  }
+
+  // Delete Account Flow
+  const openDeleteBtn = document.getElementById('openDeleteAccountBtn');
+  const deleteModalEl = document.getElementById('deleteAccountModal');
+  const deleteModal = deleteModalEl ? new bootstrap.Modal(deleteModalEl) : null;
+  const deleteForm = document.getElementById('deleteAccountForm');
+  const confirmDeleteBtn = document.getElementById('confirmDeleteAccountBtn');
+
+  if (openDeleteBtn && deleteModal) {
+    openDeleteBtn.addEventListener('click', () => {
+      clearAlert('deleteAccountAlert');
+      const pwdInput = document.getElementById('deleteConfirmPassword');
+      if (pwdInput) pwdInput.value = '';
+      deleteModal.show();
+    });
+  }
+
+  if (deleteForm) {
+    deleteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert('deleteAccountAlert');
+
+      const password = document.getElementById('deleteConfirmPassword').value;
+      if (!password) {
+        return showAlert('deleteAccountAlert', 'Please enter your password.');
+      }
+
+      confirmDeleteBtn.disabled = true;
+      confirmDeleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deleting...';
+
+      try {
+        await apiFetch('/users/profile', {
+          method: 'DELETE',
+          body: JSON.stringify({ password }),
+        });
+        clearAuth();
+        window.location.href = 'index.html';
+      } catch (err) {
+        showAlert('deleteAccountAlert', err.message || 'Failed to delete account.');
+        confirmDeleteBtn.disabled = false;
+        confirmDeleteBtn.innerHTML = 'Permanently Delete';
       }
     });
   }

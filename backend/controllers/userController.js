@@ -1,4 +1,6 @@
 const User = require('../models/User');
+const AIHistory = require('../models/AIHistory');
+const Preset = require('../models/Preset');
 
 /**
  * GET /api/users/profile
@@ -97,4 +99,32 @@ async function changePassword(req, res, next) {
   }
 }
 
-module.exports = { getProfile, updateProfile, changePassword };
+/**
+ * DELETE /api/users/profile
+ * Permanently deletes the authenticated user, their AI history, and their custom presets.
+ */
+async function deleteProfile(req, res, next) {
+  try {
+    const { password } = req.body || {};
+    if (!password || typeof password !== 'string') {
+      return res.status(400).json({ message: 'Password confirmation is required to delete your account.' });
+    }
+
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user || !(await user.comparePassword(password))) {
+      return res.status(401).json({ message: 'Incorrect password. Account deletion canceled.' });
+    }
+
+    await Promise.all([
+      AIHistory.deleteMany({ userId: req.user._id }),
+      Preset.deleteMany({ userId: req.user._id }),
+      User.deleteOne({ _id: req.user._id }),
+    ]);
+
+    return res.status(200).json({ message: 'Account and all associated data permanently deleted.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { getProfile, updateProfile, changePassword, deleteProfile };

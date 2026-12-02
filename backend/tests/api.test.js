@@ -626,4 +626,33 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
     expect(mockRes.status).toHaveBeenCalledWith(403);
     expect(nextFn).not.toHaveBeenCalled();
   });
+
+  test('24. Delete account verifies password and removes user, history, and presets', async () => {
+    const { token, user } = await registerAndGetToken();
+
+    await request(app)
+      .post('/api/presets')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ feature: 'generate', label: 'Temp Preset', promptText: 'Hello' });
+
+    const wrongPwd = await request(app)
+      .delete('/api/users/profile')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ password: 'wrongpassword' });
+    expect(wrongPwd.status).toBe(401);
+
+    const okDel = await request(app)
+      .delete('/api/users/profile')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ password: 'password123' });
+    expect(okDel.status).toBe(200);
+
+    const afterDel = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+    expect(afterDel.status).toBe(401);
+
+    const dbUser = await User.findById(user.id);
+    expect(dbUser).toBeNull();
+  });
 });
