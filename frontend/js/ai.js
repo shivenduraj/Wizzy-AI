@@ -911,6 +911,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       generateBtn.disabled = false;
       generateBtn.innerHTML = '<i class="bi bi-stars me-2"></i>Generate Response';
+      loadDailyQuota();
     }
   });
 
@@ -1046,4 +1047,27 @@ document.addEventListener('DOMContentLoaded', () => {
       window.speechSynthesis.speak(utterance);
     });
   }
+
+  async function loadDailyQuota() {
+    const badge = document.getElementById('dailyQuotaBadge');
+    if (!badge) return;
+    try {
+      const q = await apiFetch('/ai/quota');
+      badge.textContent = `${q.usedToday} / ${q.dailyLimit} today`;
+      badge.title = `${q.remaining} generations remaining today (resets at UTC midnight)`;
+      const ratio = q.dailyLimit > 0 ? q.usedToday / q.dailyLimit : 0;
+      badge.className = 'badge border ';
+      if (q.remaining <= 0) {
+        badge.className += 'bg-danger-subtle text-danger border-danger-subtle';
+      } else if (ratio >= 0.8) {
+        badge.className += 'bg-warning-subtle text-warning border-warning-subtle';
+      } else {
+        badge.className += 'bg-success-subtle text-success border-success-subtle';
+      }
+    } catch {
+      badge.textContent = '';
+    }
+  }
+
+  loadDailyQuota();
 });

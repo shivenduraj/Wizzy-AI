@@ -927,4 +927,52 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
     expect(demoteRes.status).toBe(200);
     expect(demoteRes.body.user.role).toBe('user');
   });
+
+  test('32. Daily AI usage quota endpoint reports usage and enforces 429 when limit is reached', async () => {
+    const { token } = await registerAndGetToken({
+      name: 'Quota User',
+      email: 'quotauser@example.com',
+      password: 'password123',
+    });
+
+    const prevQuota = process.env.DAILY_AI_QUOTA;
+    process.env.DAILY_AI_QUOTA = '1';
+
+    try {
+      const q1 = await request(app).get('/api/ai/quota').set('Authorization', `Bearer ${token}`);
+      expect(q1.status).toBe(200);
+      expect(q1.body.usedToday).toBe(0);
+      expect(q1.body.dailyLimit).toBe(1);
+      expect(q1.body.remaining).toBe(1);
+
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'Quota reply 1' }] } }] }),
+      });
+
+      const gen1 = await request(app)
+        .post('/api/ai/summarize')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ text: 'Test quota 1' });
+      expect(gen1.status).toBe(200);
+
+      const q2 = await request(app).get('/api/ai/quota').set('Authorization', `Bearer ${token}`);
+      expect(q2.status).toBe(200);
+      expect(q2.body.usedToday).toBe(1);
+      expect(q2.body.remaining).toBe(0);
+
+      const blocked = await request(app)
+        .post('/api/ai/summarize')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ text: 'Test quota 2' });
+      expect(blocked.status).toBe(429);
+      expect(blocked.body.message).toMatch(/Daily AI usage quota reached/i);
+    } finally {
+      if (prevQuota === undefined) {
+        delete process.env.DAILY_AI_QUOTA;
+      } else {
+        process.env.DAILY_AI_QUOTA = prevQuota;
+      }
+    }
+  });
 });

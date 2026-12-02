@@ -10,18 +10,23 @@ const {
   streamChat,
   analyzeImage,
   enhancePrompt,
+  getQuotaStatus,
 } = require('../controllers/aiController');
 const { protect } = require('../middleware/authMiddleware');
-const { aiLimiter } = require('../middleware/rateLimitMiddleware');
+const { aiLimiter, dailyQuotaGuard } = require('../middleware/rateLimitMiddleware');
 
 const router = express.Router();
 
 router.use(protect, aiLimiter);
 
+router.get('/quota', getQuotaStatus);
+router.post('/enhance-prompt', enhancePrompt);
+
+router.use(dailyQuotaGuard);
+
 router.post('/stream', streamAIFeature);
 router.post('/chat/stream', streamChat);
 router.post('/image-analyze', analyzeImage);
-router.post('/enhance-prompt', enhancePrompt);
 router.post('/generate', generateText);
 router.post('/summarize', summarizeText);
 router.post('/rewrite', rewriteContent);
