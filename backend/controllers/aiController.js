@@ -1,4 +1,5 @@
 const AIHistory = require('../models/AIHistory');
+const ChatThread = require('../models/ChatThread');
 const {
   generateAIResponse,
   streamAIResponse,
@@ -129,7 +130,7 @@ async function streamAIFeature(req, res) {
  * Streams a multi-turn conversation response via SSE and saves the latest turn to AIHistory.
  */
 async function streamChat(req, res) {
-  const { messages } = req.body || {};
+  const { messages, threadId } = req.body || {};
 
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ message: 'Messages array is required and cannot be empty.' });
@@ -180,11 +181,33 @@ async function streamChat(req, res) {
       aiResponse: fullResponse,
     });
 
+    // Persist or update saved ChatThread
+    const updatedMessages = [...sanitized, { role: 'assistant', text: fullResponse }];
+    let thread = null;
+    if (threadId) {
+      thread = await ChatThread.findOneAndUpdate(
+        { _id: threadId, userId: req.user._id },
+        { $set: { messages: updatedMessages } },
+        { new: true }
+      );
+    }
+    if (!thread) {
+      const firstUser = sanitized.find((m) => m.role === 'user');
+      const autoTitle = (firstUser?.text || 'New Chat').replace(/\s+/g, ' ').trim().slice(0, 50);
+      thread = await ChatThread.create({
+        userId: req.user._id,
+        title: autoTitle || 'New Chat',
+        messages: updatedMessages,
+      });
+    }
+
     res.write(
       `data: ${JSON.stringify({
         done: true,
         feature: 'AI Chat',
         historyId: record._id,
+        threadId: thread._id,
+        threadTitle: thread.title,
         createdAt: record.createdAt,
       })}\n\n`
     );
