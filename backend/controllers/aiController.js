@@ -1,5 +1,11 @@
 const AIHistory = require('../models/AIHistory');
-const { generateAIResponse, streamAIResponse, streamChatResponse, analyzeImageWithAI } = require('../services/aiService');
+const {
+  generateAIResponse,
+  streamAIResponse,
+  streamChatResponse,
+  analyzeImageWithAI,
+  enhancePromptWithAI,
+} = require('../services/aiService');
 
 const MAX_INPUT_LENGTH = 5000;
 
@@ -231,6 +237,28 @@ async function analyzeImage(req, res, next) {
   }
 }
 
+/**
+ * POST /api/ai/enhance-prompt
+ * Improves a brief/vague prompt into a detailed prompt without saving to AIHistory.
+ */
+async function enhancePrompt(req, res, next) {
+  try {
+    const { text } = req.body || {};
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ message: 'Please enter a prompt to enhance.' });
+    }
+    const trimmed = text.trim();
+    if (trimmed.length > 2000) {
+      return res.status(400).json({ message: 'Prompt to enhance cannot exceed 2000 characters.' });
+    }
+
+    const enhancedPrompt = await enhancePromptWithAI(trimmed);
+    return res.status(200).json({ enhancedPrompt: enhancedPrompt.slice(0, MAX_INPUT_LENGTH) });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   generateText,
   summarizeText,
@@ -241,4 +269,5 @@ module.exports = {
   streamAIFeature,
   streamChat,
   analyzeImage,
+  enhancePrompt,
 };

@@ -153,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const outputLanguageSelect = document.getElementById('outputLanguage');
   const outputLengthSelect = document.getElementById('outputLength');
   const generateBtn = document.getElementById('generateBtn');
+  const enhancePromptBtn = document.getElementById('enhancePromptBtn');
   const clearBtn = document.getElementById('clearBtn');
   const copyBtn = document.getElementById('copyBtn');
   const saveBtn = document.getElementById('saveBtn');
@@ -426,6 +427,37 @@ document.addEventListener('DOMContentLoaded', () => {
     charCountEl.textContent = '0 / 5000';
     clearAlert('workspaceAlert');
   });
+
+  if (enhancePromptBtn) {
+    enhancePromptBtn.addEventListener('click', async () => {
+      clearAlert('workspaceAlert');
+      const text = inputEl.value.trim();
+      if (!text) {
+        return showAlert('workspaceAlert', 'Enter a short prompt first to enhance it.');
+      }
+
+      enhancePromptBtn.disabled = true;
+      enhancePromptBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>...';
+
+      try {
+        const data = await apiFetch('/ai/enhance-prompt', {
+          method: 'POST',
+          body: JSON.stringify({ text }),
+        });
+        if (data.enhancedPrompt) {
+          inputEl.value = data.enhancedPrompt.slice(0, 5000);
+          lastAppliedPresetText = '';
+          charCountEl.textContent = `${inputEl.value.length} / 5000`;
+          showToast('Prompt enhanced! Ready to generate.');
+        }
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Failed to enhance prompt.');
+      } finally {
+        enhancePromptBtn.disabled = false;
+        enhancePromptBtn.innerHTML = '<i class="bi bi-magic me-1"></i>Enhance';
+      }
+    });
+  }
 
   if (uploadDocBtn && docFileInput) {
     uploadDocBtn.addEventListener('click', () => docFileInput.click());
