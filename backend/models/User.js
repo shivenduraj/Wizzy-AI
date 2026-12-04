@@ -35,6 +35,10 @@ const userSchema = new mongoose.Schema(
       maxlength: [500, 'Custom instructions cannot exceed 500 characters'],
       default: '',
     },
+    avatar: {
+      type: String,
+      default: '',
+    },
     tokenVersion: {
       type: Number,
       default: 0,

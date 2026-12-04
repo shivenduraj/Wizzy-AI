@@ -35,17 +35,26 @@
   applyTheme(localStorage.getItem(THEME_KEY) || 'light');
 
   function getToken() {
-    return localStorage.getItem(TOKEN_KEY);
+    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
   }
 
-  function setAuth(token, user) {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+  function setAuth(token, user, remember) {
+    const useLocal = remember === undefined ? !sessionStorage.getItem(TOKEN_KEY) : Boolean(remember);
+    const target = useLocal ? localStorage : sessionStorage;
+    const other = useLocal ? sessionStorage : localStorage;
+    if (token) {
+      target.setItem(TOKEN_KEY, token);
+      other.removeItem(TOKEN_KEY);
+    }
+    if (user) {
+      target.setItem(USER_KEY, JSON.stringify(user));
+      other.removeItem(USER_KEY);
+    }
   }
 
   function getStoredUser() {
     try {
-      const raw = localStorage.getItem(USER_KEY);
+      const raw = localStorage.getItem(USER_KEY) || sessionStorage.getItem(USER_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -55,6 +64,8 @@
   function clearAuth() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
   }
 
   async function logout() {
@@ -360,6 +371,9 @@
     const initials = getInitials(user.name);
     const displayName = escapeHtml(user.name || 'Workspace User');
     const displayRole = isAdmin ? 'Admin' : 'Standard';
+    const avatarHtml = user.avatar
+      ? `<img src="${escapeHtml(user.avatar)}" alt="${displayName}" class="w-8 h-8 rounded-full object-cover border border-light-outline-variant dark:border-dark-outline-variant shrink-0" />`
+      : `<span class="w-8 h-8 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-label-md text-light-primary dark:text-dark-primary font-medium shrink-0">${initials}</span>`;
 
     const navItems = [
       { key: 'dashboard', href: 'dashboard.html', icon: 'space_dashboard', label: 'Dashboard' },
@@ -408,7 +422,7 @@
           <button type="button" data-theme-toggle aria-label="Toggle dark mode" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span data-theme-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
           </button>
-          <a href="profile.html" class="w-8 h-8 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-label-md text-light-primary dark:text-dark-primary font-medium" title="${displayName}">${initials}</a>
+          <a href="profile.html" title="${displayName}">${avatarHtml}</a>
         </div>
       </header>
 
@@ -476,7 +490,7 @@
           </div>
           <div class="flex items-center justify-between gap-2 px-1">
             <a href="profile.html" class="flex items-center gap-2.5 overflow-hidden min-w-0">
-              <span class="w-8 h-8 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-label-md text-light-primary dark:text-dark-primary font-medium shrink-0">${initials}</span>
+              ${avatarHtml}
               <div data-sidebar-label class="min-w-0">
                 <p class="text-label-md text-light-on-surface dark:text-dark-on-surface truncate">${displayName}</p>
                 <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${displayRole}</p>
