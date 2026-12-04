@@ -37,12 +37,18 @@
 
         <!-- Saved Chat Threads Bar -->
         <div id="chatThreadsBar" class="flex flex-wrap items-center gap-2 p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
-          <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Saved conversations:</span>
+          <input type="search" id="chatThreadSearch" placeholder="Search chats..." class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm w-full sm:w-44" />
           <select id="chatThreadSelect" class="flex-1 min-w-[200px] px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm">
             <option value="">+ New Conversation</option>
           </select>
-          <button type="button" id="deleteChatThreadBtn" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error text-label-md disabled:opacity-40">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>Delete
+          <button type="button" id="pinChatThreadBtn" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low disabled:opacity-40" title="Pin or unpin conversation">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">push_pin</span><span>Pin</span>
+          </button>
+          <button type="button" id="renameChatThreadBtn" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low disabled:opacity-40" title="Rename conversation">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span><span>Rename</span>
+          </button>
+          <button type="button" id="deleteChatThreadBtn" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error text-label-md disabled:opacity-40" title="Delete conversation">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span><span>Delete</span>
           </button>
         </div>
 
@@ -95,12 +101,32 @@
     </main>
   </div>
 
+  <!-- Rename Chat Thread Modal -->
+  <div id="renameChatModal" tabindex="-1" aria-hidden="true" role="dialog" class="wizzy-modal-backdrop hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 shadow-lg">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <h3 class="font-headline text-headline-sm">Rename Conversation</h3>
+        <button type="button" data-bs-dismiss="modal" aria-label="Close" class="p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">&times;</button>
+      </div>
+      <form id="renameChatForm" class="space-y-4">
+        <div>
+          <label for="renameChatInput" class="block text-label-md mb-1.5">Conversation title</label>
+          <input type="text" id="renameChatInput" required maxlength="80" placeholder="e.g., API Architecture Notes" class="w-full px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-bs-dismiss="modal" class="px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Save Title</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     window.WIZZY_DEFAULT_FEATURE = 'chat';
     document.addEventListener('DOMContentLoaded', () => {
       window.Wizzy?.initAppShell('chat');
     });
   </script>
-  <script src="js/ai.js?v=20261204stitch"></script>
+  <script src="js/ai.js?v=20261204chatmgr"></script>
 </body>
 </html>

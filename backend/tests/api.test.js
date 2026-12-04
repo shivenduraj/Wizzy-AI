@@ -1011,4 +1011,69 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
     const sentPrompt = fetchCallBody.contents[0].parts[0].text;
     expect(sentPrompt).toContain('Respond like a pirate.');
   });
+
+  test('34. Chat threads can be renamed, pinned, sorted by pin, and scoped to owner', async () => {
+    const userA = await registerAndGetToken({
+      name: 'Chat Owner',
+      email: 'chatowner@example.com',
+      password: 'password123',
+    });
+    const userB = await registerAndGetToken({
+      name: 'Chat Intruder',
+      email: 'chatintruder@example.com',
+      password: 'password123',
+    });
+
+    const encoder = new TextEncoder();
+    const makeStream = (txt) =>
+      new ReadableStream({
+        start(c) {
+          c.enqueue(encoder.encode(`data: {"candidates":[{"content":{"parts":[{"text":"${txt}"}]}}]}\n\n`));
+          c.close();
+        },
+      });
+
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, body: makeStream('Reply 1') })
+      .mockResolvedValueOnce({ ok: true, body: makeStream('Reply 2') });
+
+    await request(app)
+      .post('/api/ai/chat/stream')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ messages: [{ role: 'user', text: 'First thread' }] });
+
+    await request(app)
+      .post('/api/ai/chat/stream')
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ messages: [{ role: 'user', text: 'Second thread' }] });
+
+    const list1 = await request(app).get('/api/chats').set('Authorization', `Bearer ${userA.token}`);
+    expect(list1.status).toBe(200);
+    expect(list1.body.threads).toHaveLength(2);
+    const firstId = list1.body.threads.find((t) => t.title === 'First thread')._id;
+
+    // User B cannot rename or pin User A's thread
+    const denied = await request(app)
+      .patch(`/api/chats/${firstId}`)
+      .set('Authorization', `Bearer ${userB.token}`)
+      .send({ title: 'Hacked', isPinned: true });
+    expect(denied.status).toBe(404);
+
+    // User A renames and pins the first thread
+    const patched = await request(app)
+      .patch(`/api/chats/${firstId}`)
+      .set('Authorization', `Bearer ${userA.token}`)
+      .send({ title: 'Renamed Pinned Chat', isPinned: true });
+    expect(patched.status).toBe(200);
+    expect(patched.body.thread.title).toBe('Renamed Pinned Chat');
+    expect(patched.body.thread.isPinned).toBe(true);
+
+    // Pinned thread appears first in GET /api/chats
+    const list2 = await request(app).get('/api/chats').set('Authorization', `Bearer ${userA.token}`);
+    expect(list2.status).toBe(200);
+    expect(list2.body.threads[0]._id).toBe(firstId);
+    expect(list2.body.threads[0].title).toBe('Renamed Pinned Chat');
+    expect(list2.body.threads[0].isPinned).toBe(true);
+  });
 });
