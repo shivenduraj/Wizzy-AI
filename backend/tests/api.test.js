@@ -1117,4 +1117,47 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
       if (prevPass === undefined) delete process.env.SMTP_PASS; else process.env.SMTP_PASS = prevPass;
     }
   });
+
+  test('36. Login rememberMe adjusts JWT lifetime and profile avatar validates and persists', async () => {
+    const jwt = require('jsonwebtoken');
+    await registerAndGetToken({
+      name: 'Avatar User',
+      email: 'avataruser@example.com',
+      password: 'password123',
+    });
+
+    const shortLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'avataruser@example.com', password: 'password123', rememberMe: false });
+    expect(shortLogin.status).toBe(200);
+    const shortDecoded = jwt.decode(shortLogin.body.token);
+
+    const longLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'avataruser@example.com', password: 'password123', rememberMe: true });
+    expect(longLogin.status).toBe(200);
+    const longDecoded = jwt.decode(longLogin.body.token);
+
+    expect(longDecoded.exp - longDecoded.iat).toBeGreaterThan(shortDecoded.exp - shortDecoded.iat);
+
+    const invalidAvatar = await request(app)
+      .put('/api/users/profile')
+      .set('Authorization', `Bearer ${longLogin.body.token}`)
+      .send({ avatar: 'not-a-data-url' });
+    expect(invalidAvatar.status).toBe(400);
+
+    const sampleAvatar = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    const saveAvatar = await request(app)
+      .put('/api/users/profile')
+      .set('Authorization', `Bearer ${longLogin.body.token}`)
+      .send({ avatar: sampleAvatar });
+    expect(saveAvatar.status).toBe(200);
+    expect(saveAvatar.body.user.avatar).toBe(sampleAvatar);
+
+    const getProf = await request(app)
+      .get('/api/users/profile')
+      .set('Authorization', `Bearer ${longLogin.body.token}`);
+    expect(getProf.status).toBe(200);
+    expect(getProf.body.user.avatar).toBe(sampleAvatar);
+  });
 });

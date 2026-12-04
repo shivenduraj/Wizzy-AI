@@ -17,6 +17,51 @@ document.addEventListener('DOMContentLoaded', () => {
     showAlert('loginAlert', 'Password reset successfully! Please sign in with your new password.', 'success');
   }
 
+  // Show/Hide Password Toggles
+  document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-toggle-password');
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      const icon = btn.querySelector('.material-symbols-outlined');
+      if (icon) icon.textContent = isHidden ? 'visibility_off' : 'visibility';
+      btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    });
+  });
+
+  // Password Strength Meter (Register page)
+  const regPasswordInput = document.getElementById('password');
+  const strengthBar = document.getElementById('passwordStrengthBar');
+  const strengthText = document.getElementById('passwordStrengthText');
+  if (regPasswordInput && strengthBar && strengthText) {
+    regPasswordInput.addEventListener('input', () => {
+      const val = regPasswordInput.value;
+      if (!val) {
+        strengthBar.style.width = '0%';
+        strengthText.textContent = 'Use 8+ chars with letters, numbers & symbols';
+        return;
+      }
+      let score = 0;
+      if (val.length >= 6) score += 1;
+      if (val.length >= 10) score += 1;
+      if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score += 1;
+      if (/\d/.test(val) && /[^A-Za-z0-9]/.test(val)) score += 1;
+
+      const levels = [
+        { width: '25%', color: '#DC2626', label: 'Weak password' },
+        { width: '50%', color: '#B45309', label: 'Fair password' },
+        { width: '75%', color: '#1D4ED8', label: 'Good password' },
+        { width: '100%', color: '#15803D', label: 'Strong password' },
+      ];
+      const lvl = levels[Math.max(0, Math.min(3, score - 1))];
+      strengthBar.style.width = lvl.width;
+      strengthBar.style.backgroundColor = lvl.color;
+      strengthText.textContent = lvl.label;
+    });
+  }
+
   // Registration Form
   const registerForm = document.getElementById('registerForm');
   if (registerForm) {
@@ -28,6 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const confirmPassword = document.getElementById('confirmPassword').value;
+      const acceptTerms = document.getElementById('acceptTerms');
       const btn = document.getElementById('registerBtn');
 
       if (name.length < 2) {
@@ -41,6 +87,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (password !== confirmPassword) {
         return showAlert('registerAlert', 'Passwords do not match.');
+      }
+      if (acceptTerms && !acceptTerms.checked) {
+        return showAlert('registerAlert', 'Please accept the Terms of Service and Privacy Policy.');
       }
 
       btn.disabled = true;
@@ -74,6 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
+      const rememberMe = document.getElementById('rememberMe')?.checked ?? true;
       const btn = document.getElementById('loginBtn');
 
       if (!email || !password) {
@@ -86,10 +136,10 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const data = await apiFetch('/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, password, rememberMe }),
         });
 
-        setAuth(data.token, data.user);
+        setAuth(data.token, data.user, rememberMe);
         window.location.href = 'dashboard.html';
       } catch (err) {
         showAlert('loginAlert', err.message || 'Invalid email or password.');

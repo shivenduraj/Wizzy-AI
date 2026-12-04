@@ -12,10 +12,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   const nameInput = document.getElementById('profileName');
   const emailInput = document.getElementById('profileEmail');
   const customInstructionsInput = document.getElementById('customInstructions');
+  const avatarPreviewEl = document.getElementById('profileAvatarPreview');
+  const avatarFileInput = document.getElementById('avatarFileInput');
+  const uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
+  const removeAvatarBtn = document.getElementById('removeAvatarBtn');
   const displayNameEl = document.getElementById('profileDisplayName');
   const memberSinceEl = document.getElementById('profileMemberSince');
   const profileForm = document.getElementById('profileForm');
   const saveBtn = document.getElementById('saveProfileBtn');
+  let pendingAvatar;
 
   try {
     const data = await apiFetch('/users/profile');
@@ -44,11 +49,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
 
     try {
+      const payload = { name, email, customInstructions };
+      if (pendingAvatar !== undefined) {
+        payload.avatar = pendingAvatar;
+      }
       const data = await apiFetch('/users/profile', {
         method: 'PUT',
-        body: JSON.stringify({ name, email, customInstructions }),
+        body: JSON.stringify(payload),
       });
 
+      pendingAvatar = undefined;
       setAuth(getToken(), data.user);
       populateProfile(data.user);
       showToast('Profile updated successfully!');
@@ -61,15 +71,62 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  function renderAvatarPreview(avatarUrl, userName) {
+    if (!avatarPreviewEl) return;
+    if (avatarUrl) {
+      avatarPreviewEl.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(userName || 'Avatar')}" class="w-full h-full object-cover" />`;
+      removeAvatarBtn?.classList.remove('d-none');
+    } else {
+      const initials = (userName || 'W').trim().split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase() || 'W';
+      avatarPreviewEl.textContent = initials;
+      removeAvatarBtn?.classList.add('d-none');
+    }
+  }
+
   function populateProfile(user) {
     nameInput.value = user.name || '';
     emailInput.value = user.email || '';
     if (customInstructionsInput) {
       customInstructionsInput.value = user.customInstructions || '';
     }
+    renderAvatarPreview(user.avatar || '', user.name);
     displayNameEl.textContent = user.name || 'User';
     memberSinceEl.textContent = user.createdAt ? `Member since ${formatDate(user.createdAt)}` : '';
   }
+
+  uploadAvatarBtn?.addEventListener('click', () => avatarFileInput?.click());
+  removeAvatarBtn?.addEventListener('click', () => {
+    pendingAvatar = '';
+    renderAvatarPreview('', nameInput.value);
+  });
+
+  avatarFileInput?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+      return showAlert('profileAlert', 'Please choose a PNG, JPG, WEBP, or GIF image.');
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        pendingAvatar = canvas.toDataURL('image/jpeg', 0.85);
+        renderAvatarPreview(pendingAvatar, nameInput.value);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    avatarFileInput.value = '';
+  });
 
   document.querySelectorAll('.persona-chip').forEach((chip) => {
     chip.addEventListener('click', () => {

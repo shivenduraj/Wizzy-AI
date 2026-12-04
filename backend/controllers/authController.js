@@ -3,9 +3,9 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { sendPasswordResetEmail } = require('../services/emailService');
 
-function signToken(user) {
+function signToken(user, expiresInOverride) {
   return jwt.sign({ id: user._id, tv: user.tokenVersion || 0, role: user.role || 'user' }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    expiresIn: expiresInOverride || process.env.JWT_EXPIRES_IN || '7d',
   });
 }
 
@@ -15,6 +15,8 @@ function sanitizeUser(user) {
     name: user.name,
     email: user.email,
     role: user.role || 'user',
+    avatar: user.avatar || '',
+    customInstructions: user.customInstructions || '',
     createdAt: user.createdAt,
   };
 }
@@ -65,7 +67,7 @@ async function register(req, res, next) {
  */
 async function login(req, res, next) {
   try {
-    const { email, password } = req.body || {};
+    const { email, password, rememberMe } = req.body || {};
 
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'Email and password are required.' });
@@ -86,7 +88,7 @@ async function login(req, res, next) {
     user.loginHistory = [{ timestamp: new Date(), userAgent: ua, ip }, ...(user.loginHistory || [])].slice(0, 10);
     await user.save({ validateBeforeSave: false });
 
-    const token = signToken(user);
+    const token = signToken(user, rememberMe ? '30d' : '1d');
     return res.status(200).json({
       message: 'Login successful.',
       token,

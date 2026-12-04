@@ -44,6 +44,18 @@
           <div id="profileAlert"></div>
 
           <form id="profileForm" class="space-y-4" novalidate>
+            <div class="flex flex-wrap items-center gap-4 pb-2">
+              <div id="profileAvatarPreview" class="w-16 h-16 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-headline-sm text-light-primary dark:text-dark-primary font-semibold overflow-hidden shrink-0">W</div>
+              <div class="space-y-1.5">
+                <input type="file" id="avatarFileInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="uploadAvatarBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">Upload Photo</button>
+                  <button type="button" id="removeAvatarBtn" class="d-none px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-error dark:text-dark-error">Remove</button>
+                </div>
+                <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">PNG, JPG, WEBP, or GIF. Automatically resized for fast loading.</p>
+              </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label for="profileName" class="block text-label-md mb-1.5">Full name</label>
@@ -168,6 +180,6 @@
       window.Wizzy?.initAppShell('settings');
     });
   </script>
-  <script src="js/profile.js?v=20261204stitch"></script>
+  <script src="js/profile.js?v=20261204auth"></script>
 </body>
 </html>

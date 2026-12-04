@@ -11,6 +11,7 @@ async function getProfile(req, res) {
       id: req.user._id,
       name: req.user.name,
       email: req.user.email,
+      avatar: req.user.avatar || '',
       customInstructions: req.user.customInstructions || '',
       createdAt: req.user.createdAt,
     },
@@ -22,7 +23,7 @@ async function getProfile(req, res) {
  */
 async function updateProfile(req, res, next) {
   try {
-    const { name, email, customInstructions } = req.body || {};
+    const { name, email, customInstructions, avatar } = req.body || {};
     const updates = {};
 
     if (name !== undefined) {
@@ -54,6 +55,16 @@ async function updateProfile(req, res, next) {
       updates.customInstructions = customInstructions.trim();
     }
 
+    if (avatar !== undefined) {
+      if (typeof avatar !== 'string' || avatar.length > 350000) {
+        return res.status(400).json({ message: 'Profile picture must be under 250KB.' });
+      }
+      if (avatar !== '' && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
+        return res.status(400).json({ message: 'Invalid profile picture format.' });
+      }
+      updates.avatar = avatar;
+    }
+
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ message: 'No valid fields provided for update.' });
     }
@@ -70,6 +81,7 @@ async function updateProfile(req, res, next) {
         id: updatedUser._id,
         name: updatedUser.name,
         email: updatedUser.email,
+        avatar: updatedUser.avatar || '',
         customInstructions: updatedUser.customInstructions || '',
         createdAt: updatedUser.createdAt,
       },
