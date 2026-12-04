@@ -91,12 +91,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (filteredHistory.length === 0) {
       historyList.innerHTML = `
-        <div class="col-12">
-          <div class="wizzy-card p-5 text-center text-secondary">
-            <i class="bi bi-clock-history fs-1 d-block mb-2 opacity-50"></i>
-            <p class="mb-2">No history records match your filter.</p>
-            <a href="workspace.html" class="btn btn-wizzy btn-sm">Create New Generation</a>
-          </div>
+        <div class="md:col-span-2 p-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-center">
+          <span class="material-symbols-outlined text-[32px] text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-60 block mb-2" aria-hidden="true">history</span>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-3">No history records match your filter.</p>
+          <a href="workspace.html" class="inline-flex items-center px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Create New Generation</a>
         </div>
       `;
       updateSelectionUI();
@@ -106,44 +104,49 @@ document.addEventListener('DOMContentLoaded', () => {
     historyList.innerHTML = filteredHistory
       .map(
         (item) => `
-      <div class="col-md-6">
-        <div class="wizzy-card p-4 h-100 d-flex flex-column">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <div class="d-flex align-items-center gap-2">
-              <input type="checkbox" class="form-check-input history-select-cb" data-id="${item._id}" ${selectedIds.has(item._id) ? 'checked' : ''} />
-              <span class="badge badge-feature">${escapeHtml(item.feature)}</span>
+      <div class="p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-start justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" class="rounded border-light-outline-variant dark:border-dark-outline-variant history-select-cb" data-id="${item._id}" ${selectedIds.has(item._id) ? 'checked' : ''} />
+              <span class="inline-block px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-label-sm font-medium text-light-primary dark:text-dark-primary">${escapeHtml(item.feature)}</span>
             </div>
-            <small class="text-secondary">${formatDate(item.createdAt)}</small>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap">${formatDate(item.createdAt)}</span>
           </div>
-          <p class="fw-semibold mb-2 text-truncate" title="${escapeHtml(item.userInput)}">
+          <h3 class="text-title-md text-light-on-surface dark:text-dark-on-surface truncate mb-1.5" title="${escapeHtml(item.userInput)}">
             ${escapeHtml(item.userInput)}
-          </p>
-          <p class="text-secondary small flex-grow-1 mb-2" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+          </h3>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
             ${escapeHtml(item.aiResponse)}
           </p>
-          <div class="d-flex flex-wrap gap-1 mb-2">
-            ${(item.tags || [])
-              .map((t) => `<span class="badge text-bg-secondary bg-opacity-50 fw-normal">#${escapeHtml(t)}</span>`)
-              .join('')}
-          </div>
-          <div class="d-flex flex-wrap justify-content-end gap-2">
-            <button class="btn ${item.isFavorite ? 'btn-warning' : 'btn-outline-warning'} btn-sm fav-btn" data-id="${item._id}" title="${item.isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
-              <i class="bi ${item.isFavorite ? 'bi-star-fill' : 'bi-star'}"></i>
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+          ${(item.tags || []).length > 0 ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${(item.tags || [])
+                .map((t) => `<span class="px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">#${escapeHtml(t)}</span>`)
+                .join('')}
+            </div>
+          ` : ''}
+          <div class="flex flex-wrap items-center justify-end gap-1.5">
+            <button type="button" class="inline-flex items-center justify-center w-8 h-8 rounded border ${item.isFavorite ? 'border-warning bg-warning-container dark:bg-warning/20 text-warning' : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-warning'} fav-btn" data-id="${item._id}" title="${item.isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
+              <span class="material-symbols-outlined text-[16px]" ${item.isFavorite ? 'style="font-variation-settings: \'FILL\' 1;"' : ''} aria-hidden="true">star</span>
             </button>
-            <button class="btn btn-outline-secondary btn-sm tag-btn" data-id="${item._id}" title="Organize with tags">
-              <i class="bi bi-tag"></i>
+            <button type="button" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface tag-btn" data-id="${item._id}" title="Organize with tags">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">label</span>
             </button>
-            <button class="btn ${item.isShared ? 'btn-success' : 'btn-outline-success'} btn-sm share-btn" data-id="${item._id}" title="${item.isShared ? 'Copy share link (click to toggle)' : 'Create public share link'}">
-              <i class="bi bi-share"></i>
+            <button type="button" class="inline-flex items-center justify-center w-8 h-8 rounded border ${item.isShared ? 'border-success bg-success-container dark:bg-success/20 text-success' : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-success'} share-btn" data-id="${item._id}" title="${item.isShared ? 'Copy share link (click to toggle)' : 'Create public share link'}">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">share</span>
             </button>
-            <button class="btn btn-outline-primary btn-sm rerun-btn" data-id="${item._id}" title="Re-run in AI Workspace">
-              <i class="bi bi-arrow-clockwise me-1"></i>Re-run
+            <button type="button" class="inline-flex items-center gap-1 px-2.5 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low rerun-btn" data-id="${item._id}" title="Re-run in Content Studio">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>Re-run
             </button>
-            <button class="btn btn-outline-wizzy btn-sm view-btn" data-id="${item._id}">
-              <i class="bi bi-eye me-1"></i>View
+            <button type="button" class="inline-flex items-center gap-1 px-2.5 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low view-btn" data-id="${item._id}">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">visibility</span>View
             </button>
-            <button class="btn btn-outline-danger btn-sm delete-btn" data-id="${item._id}">
-              <i class="bi bi-trash me-1"></i>Delete
+            <button type="button" class="inline-flex items-center gap-1 px-2.5 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container delete-btn" data-id="${item._id}">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>Delete
             </button>
           </div>
         </div>

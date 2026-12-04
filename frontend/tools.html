@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Explore Tools — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <script src="js/config.js?v=20261204name"></script>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 cq-workspace safe-pb">
+      <div class="max-w-[1200px] mx-auto space-y-6">
+
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">AI Directory</span>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-1">Explore AI Tools</h1>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Browse every specialized AI capability and launch directly into its workspace.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="search" id="toolsSearchInput" placeholder="Search tools..." class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-body-sm w-full sm:w-56" />
+          </div>
+        </div>
+
+        <div id="toolCategoryFilters" class="flex flex-wrap gap-1.5">
+          <button type="button" data-cat="All" class="tool-cat-btn px-3 py-1.5 rounded text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">All</button>
+          <button type="button" data-cat="Conversation" class="tool-cat-btn px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Conversation</button>
+          <button type="button" data-cat="Writing" class="tool-cat-btn px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Writing</button>
+          <button type="button" data-cat="Engineering" class="tool-cat-btn px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Engineering</button>
+          <button type="button" data-cat="Vision" class="tool-cat-btn px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Vision</button>
+        </div>
+
+        <div id="toolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!window.Wizzy?.requireAuth()) return;
+      window.Wizzy.initAppShell('tools');
+
+      const TOOLS = [
+        { title: 'Multi-Turn AI Chat', category: 'Conversation', icon: 'chat_bubble_outline', href: 'chat.html', desc: 'Interactive conversational assistant with persistent saved threads and context memory.' },
+        { title: 'AI Text Generation', category: 'Writing', icon: 'edit_note', href: 'workspace.html?feature=generate', desc: 'Draft blog posts, emails, announcements, and structured reports with language & length control.' },
+        { title: 'Code Assistant & Debugger', category: 'Engineering', icon: 'code', href: 'workspace.html?feature=code', desc: 'Generate, debug, and refactor code in Python, JS, TypeScript, C++, Java, Go, Rust, SQL, and more.' },
+        { title: 'Vision Image Analysis', category: 'Vision', icon: 'image_search', href: 'image-studio.html', desc: 'Analyze PNG/JPG/WEBP screenshots, diagrams, and documents using multimodal Gemini Vision.' },
+        { title: 'Text Summarization', category: 'Writing', icon: 'summarize', href: 'workspace.html?feature=summarize', desc: 'Condense long articles, PDFs, and meeting transcripts into crisp bullet points.' },
+        { title: 'Content Rewriting', category: 'Writing', icon: 'tune', href: 'workspace.html?feature=rewrite', desc: 'Rewrite drafts into Professional, Casual, Concise, Persuasive, or Academic tones.' },
+        { title: 'Grammar Correction', category: 'Writing', icon: 'spellcheck', href: 'workspace.html?feature=grammar', desc: 'Fix grammar, spelling, and punctuation while preserving your original voice.' },
+        { title: 'Question Answering', category: 'Conversation', icon: 'help_outline', href: 'workspace.html?feature=ask', desc: 'Get direct, well-structured answers to technical, academic, and general questions.' },
+        { title: 'Creative Content Studio', category: 'Writing', icon: 'auto_awesome', href: 'workspace.html?feature=creative', desc: 'Brainstorm stories, campaign copy, social threads, and original concepts.' },
+      ];
+
+      let activeCat = 'All';
+      const grid = document.getElementById('toolsGrid');
+      const searchInput = document.getElementById('toolsSearchInput');
+      const catBtns = document.querySelectorAll('.tool-cat-btn');
+
+      function render() {
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        const filtered = TOOLS.filter((t) => (activeCat === 'All' || t.category === activeCat) && (!q || t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)));
+        if (filtered.length === 0) {
+          grid.innerHTML = '<div class="sm:col-span-2 lg:col-span-3 p-8 text-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No tools match your search.</div>';
+          return;
+        }
+        grid.innerHTML = filtered
+          .map((t) => `
+            <a href="${t.href}" class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest hover:border-light-primary dark:hover:border-dark-primary transition-colors flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary" aria-hidden="true">${t.icon}</span>
+                  <span class="px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${t.category}</span>
+                </div>
+                <h2 class="text-title-md text-light-on-surface dark:text-dark-on-surface">${t.title}</h2>
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">${t.desc}</p>
+              </div>
+              <span class="inline-flex items-center gap-1 text-label-md text-light-primary dark:text-dark-primary">
+                Open studio <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+              </span>
+            </a>
+          `)
+          .join('');
+      }
+
+      catBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCat = btn.dataset.cat;
+          catBtns.forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'tool-cat-btn px-3 py-1.5 rounded text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+              : 'tool-cat-btn px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md';
+          });
+          render();
+        });
+      });
+
+      searchInput?.addEventListener('input', render);
+      render();
+    });
+  </script>
+</body>
+</html>

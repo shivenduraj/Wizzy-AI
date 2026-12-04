@@ -1,176 +1,147 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#6366f1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <title>History – Wizzy AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link href="css/style.css?v=20261201z" rel="stylesheet" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>History — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <script src="js/config.js?v=20261204name"></script>
 </head>
-<body>
-  <nav class="navbar navbar-expand-lg wizzy-navbar sticky-top">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="dashboard.html">
-        <span class="brand-icon"><i class="bi bi-stars"></i></span>
-        <span class="brand-logo">Wizzy AI</span>
-      </a>
-      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#appNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="appNav">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
-          <li class="nav-item"><a class="nav-link" href="dashboard.html"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="workspace.html"><i class="bi bi-cpu me-1"></i>AI Workspace</a></li>
-          <li class="nav-item"><a class="nav-link active" href="history.html"><i class="bi bi-clock-history me-1"></i>History</a></li>
-          <li class="nav-item"><a class="nav-link" href="profile.html"><i class="bi bi-person-circle me-1"></i>Profile</a></li>
-        </ul>
-        <button class="btn btn-outline-danger btn-sm" id="logoutBtn">
-          <i class="bi bi-box-arrow-right me-1"></i>Logout
-        </button>
-      </div>
-    </div>
-  </nav>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 cq-workspace safe-pb">
+      <div class="max-w-[1200px] mx-auto space-y-5">
 
-  <main class="container py-4">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-      <div>
-        <h2 class="fw-bold mb-1">AI Activity History</h2>
-        <p class="text-secondary mb-0">Review, copy, or manage your saved AI generations.</p>
-      </div>
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        <button type="button" id="favoritesFilterBtn" class="btn btn-outline-warning btn-sm text-nowrap" title="Show favorites only">
-          <i class="bi bi-star me-1"></i>Favorites
-        </button>
-        <select id="featureFilter" class="form-select form-select-sm" style="width: auto; min-width: 165px;">
-          <option value="all">All Features</option>
-          <option value="AI Text Generation">AI Text Generation</option>
-          <option value="AI Chat">AI Chat</option>
-          <option value="Image Analysis">Image Analysis</option>
-          <option value="Code Assistant">Code Assistant</option>
-          <option value="Text Summarization">Text Summarization</option>
-          <option value="Content Rewriting">Content Rewriting</option>
-          <option value="Grammar Correction">Grammar Correction</option>
-          <option value="Question Answering">Question Answering</option>
-          <option value="Creative Content Generation">Creative Content Generation</option>
-        </select>
-        <select id="tagFilter" class="form-select form-select-sm" style="width: auto; min-width: 130px;">
-          <option value="all">All Tags</option>
-        </select>
-        <input type="search" id="searchInput" class="form-control form-control-sm" style="width: auto; min-width: 180px;" placeholder="Search history..." />
-      </div>
-    </div>
-
-    <div id="historyAlert"></div>
-
-    <!-- Bulk Actions & Export Toolbar -->
-    <div class="wizzy-card p-2 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" id="historyToolbar">
-      <div class="d-flex align-items-center gap-3">
-        <div class="form-check mb-0">
-          <input class="form-check-input" type="checkbox" id="selectAllCheckbox" />
-          <label class="form-check-label small text-secondary" for="selectAllCheckbox">Select All</label>
+        <!-- Header & Filters -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">Archive</span>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-1">AI Activity History</h1>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Search, filter, tag, share, and export your saved AI generations.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="favoritesFilterBtn" class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+              Favorites
+            </button>
+            <select id="featureFilter" class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-body-sm">
+              <option value="all">All Features</option>
+              <option value="AI Text Generation">AI Text Generation</option>
+              <option value="AI Chat">AI Chat</option>
+              <option value="Image Analysis">Image Analysis</option>
+              <option value="Code Assistant">Code Assistant</option>
+              <option value="Text Summarization">Text Summarization</option>
+              <option value="Content Rewriting">Content Rewriting</option>
+              <option value="Grammar Correction">Grammar Correction</option>
+              <option value="Question Answering">Question Answering</option>
+              <option value="Creative Content Generation">Creative Content Generation</option>
+            </select>
+            <select id="tagFilter" class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-body-sm">
+              <option value="all">All Tags</option>
+            </select>
+            <input type="search" id="searchInput" placeholder="Search history..." class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-body-sm w-full sm:w-48" />
+          </div>
         </div>
-        <button type="button" id="deleteSelectedBtn" class="btn btn-outline-danger btn-sm" disabled>
-          <i class="bi bi-trash me-1"></i>Delete Selected (<span id="selectedCount">0</span>)
-        </button>
-        <button type="button" id="clearAllBtn" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-x-circle me-1"></i>Clear All
-        </button>
-      </div>
-      <div class="d-flex gap-2">
-        <button type="button" id="exportJsonBtn" class="btn btn-outline-wizzy btn-sm">
-          <i class="bi bi-filetype-json me-1"></i>Export JSON
-        </button>
-        <button type="button" id="exportCsvBtn" class="btn btn-outline-info btn-sm">
-          <i class="bi bi-filetype-csv me-1"></i>Export CSV
-        </button>
-      </div>
-    </div>
 
-    <div id="historyList" class="row g-3">
-      <div class="col-12 text-center py-5 text-secondary">
-        <div class="spinner-border spinner-border-sm me-2"></div>Loading your history...
+        <div id="historyAlert"></div>
+
+        <!-- Bulk Actions & Export Toolbar -->
+        <div id="historyToolbar" class="p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer">
+              <input type="checkbox" id="selectAllCheckbox" class="rounded border-light-outline-variant dark:border-dark-outline-variant" />
+              <span>Select All</span>
+            </label>
+            <button type="button" id="deleteSelectedBtn" disabled class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-error dark:text-dark-error disabled:opacity-40">
+              Delete Selected (<span id="selectedCount">0</span>)
+            </button>
+            <button type="button" id="clearAllBtn" class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error">
+              Clear All
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="exportJsonBtn" class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">Export JSON</button>
+            <button type="button" id="exportCsvBtn" class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="historyList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2 text-center py-10 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Loading your history...
+          </div>
+        </div>
       </div>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <!-- Detail Modal -->
-  <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content wizzy-modal">
-        <div class="modal-header">
-          <div>
-            <span class="badge badge-feature mb-1" id="modalFeature"></span>
-            <h5 class="modal-title fw-bold mb-0">Generation Details</h5>
-            <small class="text-secondary" id="modalDate"></small>
-          </div>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+  <div id="historyModal" tabindex="-1" aria-hidden="true" role="dialog" class="wizzy-modal-backdrop hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
+    <div class="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-lg overflow-hidden">
+      <div class="flex items-start justify-between px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div>
+          <span id="modalFeature" class="inline-block px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-label-sm mb-1"></span>
+          <h3 class="font-headline text-headline-sm">Generation Details</h3>
+          <p id="modalDate" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5"></p>
         </div>
-        <div class="modal-body">
-          <h6 class="text-secondary text-uppercase small fw-bold">Your Input</h6>
-          <div class="ai-output-box mb-4" style="min-height: 80px;" id="modalInput"></div>
-          <h6 class="text-secondary text-uppercase small fw-bold">AI Response</h6>
-          <div class="ai-output-box" id="modalOutput"></div>
+        <button type="button" data-bs-dismiss="modal" aria-label="Close" class="p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div>
+          <h4 class="font-mono text-mono-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">Your Input</h4>
+          <div id="modalInput" class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm"></div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-success btn-sm" id="modalShareBtn">
-            <i class="bi bi-share me-1"></i>Share Link
-          </button>
-          <button type="button" class="btn btn-outline-primary btn-sm" id="modalRerunBtn">
-            <i class="bi bi-arrow-clockwise me-1"></i>Re-run in Workspace
-          </button>
-          <button type="button" class="btn btn-outline-wizzy btn-sm" id="modalCopyBtn">
-            <i class="bi bi-clipboard me-1"></i>Copy Response
-          </button>
-          <button type="button" class="btn btn-outline-info btn-sm" id="modalExportMdBtn">
-            <i class="bi bi-markdown me-1"></i>Export .md
-          </button>
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        <div>
+          <h4 class="font-mono text-mono-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">AI Response</h4>
+          <div id="modalOutput" class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md"></div>
         </div>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 px-5 py-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button type="button" id="modalShareBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Share Link</button>
+        <button type="button" id="modalRerunBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Re-run in Studio</button>
+        <button type="button" id="modalCopyBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Copy Response</button>
+        <button type="button" id="modalExportMdBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Export .md</button>
+        <button type="button" data-bs-dismiss="modal" class="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Close</button>
       </div>
     </div>
   </div>
 
   <!-- Tag Editor Modal -->
-  <div class="modal fade" id="tagModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-sm modal-dialog-centered">
-      <div class="modal-content wizzy-modal">
-        <div class="modal-header">
-          <h6 class="modal-title fw-bold mb-0">Organize with Tags</h6>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <form id="tagForm">
-          <div class="modal-body">
-            <div class="d-flex flex-wrap gap-1 mb-2" id="quickTagPills">
-              <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 quick-tag-btn" data-tag="Work">Work</button>
-              <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 quick-tag-btn" data-tag="Study">Study</button>
-              <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 quick-tag-btn" data-tag="Coding">Coding</button>
-              <button type="button" class="btn btn-outline-wizzy btn-sm py-0 px-2 quick-tag-btn" data-tag="Personal">Personal</button>
-            </div>
-            <label for="tagsInput" class="form-label small">Tags (comma-separated, max 5)</label>
-            <input type="text" id="tagsInput" class="form-control form-control-sm" placeholder="Work, Coding" />
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-wizzy btn-sm">Save Tags</button>
-          </div>
-        </form>
+  <div id="tagModal" tabindex="-1" aria-hidden="true" role="dialog" class="wizzy-modal-backdrop hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 shadow-lg">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <h3 class="font-headline text-headline-sm">Organize with Tags</h3>
+        <button type="button" data-bs-dismiss="modal" aria-label="Close" class="p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">&times;</button>
       </div>
+      <form id="tagForm" class="space-y-3">
+        <div id="quickTagPills" class="flex flex-wrap gap-1.5">
+          <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm quick-tag-btn" data-tag="Work">Work</button>
+          <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm quick-tag-btn" data-tag="Study">Study</button>
+          <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm quick-tag-btn" data-tag="Coding">Coding</button>
+          <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm quick-tag-btn" data-tag="Personal">Personal</button>
+        </div>
+        <div>
+          <label for="tagsInput" class="block text-label-md mb-1">Tags (comma-separated, max 5)</label>
+          <input type="text" id="tagsInput" placeholder="Work, Coding" class="w-full px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-bs-dismiss="modal" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Cancel</button>
+          <button type="submit" class="px-3.5 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Save Tags</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <footer class="wizzy-footer">
-    <div class="container text-center">Wizzy AI &bull; Intelligent Full Stack Web Application</div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261202tags"></script>
-  <script src="js/history.js?v=20261202tags"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Wizzy?.initAppShell('history');
+    });
+  </script>
+  <script src="js/history.js?v=20261204cards"></script>
 </body>
 </html>

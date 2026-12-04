@@ -1,265 +1,357 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#6366f1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <title>Wizzy AI – Intelligent Full Stack AI Platform</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link href="css/style.css?v=20261202f2" rel="stylesheet" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Wizzy AI — Unified AI Workspace</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <script src="js/config.js?v=20261204name"></script>
 </head>
-<body>
-  <!-- Navbar -->
-  <nav class="navbar navbar-expand-lg wizzy-navbar sticky-top">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
-        <span class="brand-icon"><i class="bi bi-stars"></i></span>
-        <span class="brand-logo">Wizzy AI</span>
-      </a>
-      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-2">
-          <li class="nav-item"><a class="nav-link active" href="index.html">Home</a></li>
-          <li class="nav-item"><a class="nav-link" href="#features">AI Features</a></li>
-          <li class="nav-item"><a class="nav-link" href="#workflow">How It Works</a></li>
-        </ul>
-        <div class="d-flex gap-2" id="navAuthActions">
-          <a href="login.html" class="btn btn-outline-wizzy px-3">Login</a>
-          <a href="register.html" class="btn btn-wizzy px-3">Get Started</a>
-        </div>
-      </div>
-    </div>
-  </nav>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-screen flex flex-col cq-workspace">
 
-  <!-- Hero Section -->
-  <section class="hero-section">
-    <div class="hero-glow"></div>
-    <div class="container position-relative" style="z-index: 1;">
-      <div class="row justify-content-center text-center">
-        <div class="col-lg-9">
-          <div class="hero-badge mb-4">
-            <i class="bi bi-cpu"></i>
-            <span>Powered by Generative AI &bull; Secure Cloud Workspace</span>
-          </div>
-          <h1 class="display-4 fw-bold mb-3">
-            Your All-in-One <span class="gradient-text">Intelligent AI</span> Text Studio
-          </h1>
-          <p class="lead text-secondary mb-4 mx-auto" style="max-width: 680px;">
-            Wizzy AI brings together text generation, smart summarization, tone-aware rewriting, grammar correction, question answering, and creative writing in one fast, secure dashboard.
-          </p>
-          <div class="d-flex flex-wrap justify-content-center gap-3">
-            <a href="register.html" class="btn btn-wizzy btn-lg px-4 py-2" id="heroCta">
-              <i class="bi bi-rocket-takeoff me-2"></i>Start Using Wizzy AI
-            </a>
-            <a href="#features" class="btn btn-outline-wizzy btn-lg px-4 py-2">
-              <i class="bi bi-grid me-2"></i>Explore Features
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+    <!-- Public Site Header -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant safe-px">
+      <div class="max-w-[1320px] mx-auto px-2 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <a href="index.html" class="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary rounded">
+          <img src="assets/logo-mark.png" alt="Wizzy AI" class="wizzy-brand-mark" />
+          <span class="wizzy-wordmark">Wizzy <span class="wizzy-wordmark-ai">AI</span></span>
+        </a>
 
-  <!-- Features Section -->
-  <section id="features" class="py-5">
-    <div class="container">
-      <div class="text-center mb-5">
-        <h2 class="fw-bold mb-2">Six Powerful AI Capabilities</h2>
-        <p class="text-secondary">Everything you need to write, refine, summarize, and ideate faster.</p>
-      </div>
-      <div class="row g-4">
-        <div class="col-md-6 col-lg-4">
-          <div class="wizzy-card wizzy-card-hover p-4 h-100">
-            <div class="feature-icon mb-3"><i class="bi bi-magic"></i></div>
-            <h5 class="fw-semibold">AI Text Generation</h5>
-            <p class="text-secondary mb-0">Turn brief instructions into structured articles, emails, outlines, and explanations in seconds.</p>
-          </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-          <div class="wizzy-card wizzy-card-hover p-4 h-100">
-            <div class="feature-icon mb-3"><i class="bi bi-file-earmark-text"></i></div>
-            <h5 class="fw-semibold">Text Summarization</h5>
-            <p class="text-secondary mb-0">Condense lengthy reports, research notes, and articles into crisp, actionable key takeaways.</p>
-          </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-          <div class="wizzy-card wizzy-card-hover p-4 h-100">
-            <div class="feature-icon mb-3"><i class="bi bi-arrow-repeat"></i></div>
-            <h5 class="fw-semibold">Content Rewriting</h5>
-            <p class="text-secondary mb-0">Transform drafts into professional, casual, persuasive, or concise tones while keeping your meaning.</p>
-          </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-          <div class="wizzy-card wizzy-card-hover p-4 h-100">
-            <div class="feature-icon mb-3"><i class="bi bi-spellcheck"></i></div>
-            <h5 class="fw-semibold">Grammar Correction</h5>
-            <p class="text-secondary mb-0">Eliminate grammar, punctuation, and clarity issues automatically for polished writing.</p>
-          </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-          <div class="wizzy-card wizzy-card-hover p-4 h-100">
-            <div class="feature-icon mb-3"><i class="bi bi-chat-dots"></i></div>
-            <h5 class="fw-semibold">Question Answering</h5>
-            <p class="text-secondary mb-0">Ask technical, academic, or general questions and receive clear, well-structured answers.</p>
-          </div>
-        </div>
-        <div class="col-md-6 col-lg-4">
-          <div class="wizzy-card wizzy-card-hover p-4 h-100">
-            <div class="feature-icon mb-3"><i class="bi bi-lightbulb"></i></div>
-            <h5 class="fw-semibold">Creative Content</h5>
-            <p class="text-secondary mb-0">Brainstorm product names, marketing taglines, stories, and fresh creative concepts.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+        <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-6">
+          <a href="#top" class="text-label-lg text-light-on-surface dark:text-dark-on-surface font-medium">Home</a>
+          <a href="#features" class="text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Features</a>
+          <a href="#use-cases" class="text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Use cases</a>
+        </nav>
 
-  <!-- How It Works -->
-  <section id="workflow" class="py-5">
-    <div class="container">
-      <div class="wizzy-glass p-4 p-lg-5">
-        <div class="row align-items-center g-4">
-          <div class="col-lg-5">
-            <h2 class="fw-bold mb-3">Built for Speed, Privacy, and Productivity</h2>
-            <p class="text-secondary mb-4">
-              Every prompt and generated output is tied securely to your personal account, allowing you to revisit, copy, or manage your AI history anytime.
+        <div class="hidden md:flex items-center gap-3" id="navAuthActions">
+          <button type="button" data-theme-toggle aria-label="Toggle dark mode" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change">
+            <span data-theme-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <a href="login.html" class="inline-flex items-center justify-center px-3 py-2 rounded text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            Login
+          </a>
+          <a href="register.html" class="inline-flex items-center justify-center px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-label-lg transition-colors duration-state-change">
+            Get started
+          </a>
+        </div>
+
+        <div class="md:hidden flex items-center gap-2">
+          <button type="button" data-theme-toggle aria-label="Toggle dark mode" class="inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span data-theme-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <button id="mobile-nav-btn" type="button" aria-label="Open menu" class="inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu Drawer -->
+      <div id="mobile-nav-panel" class="hidden md:hidden border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-4 py-4">
+        <div class="flex flex-col gap-3">
+          <a href="#top" class="text-label-lg text-light-on-surface dark:text-dark-on-surface py-1.5">Home</a>
+          <a href="#features" class="text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant py-1.5">Features</a>
+          <a href="#use-cases" class="text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant py-1.5">Use cases</a>
+          <div class="flex items-center gap-3 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <a href="login.html" class="flex-1 text-center px-3 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-lg text-light-on-surface dark:text-dark-on-surface">Login</a>
+            <a href="register.html" class="flex-1 text-center px-3 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-label-lg text-light-on-primary dark:text-dark-on-primary">Get started</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1">
+      <!-- Swiss-Editorial Split Hero -->
+      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-10 pb-14 lg:pt-16 lg:pb-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start pb-10 lg:pb-12 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="lg:col-span-7 flex flex-col items-start gap-5">
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">
+              Wizzy AI · Full-Stack AI Platform
+            </span>
+
+            <h1 class="font-headline text-display-lg-mobile lg:text-display-lg fluid-display text-light-on-surface dark:text-dark-on-surface max-w-2xl">
+              Software for reasoning, structured writing, and visual synthesis.
+            </h1>
+
+            <p class="text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl">
+              Wizzy AI brings multi-turn chat, structured content drafting, code assistance, vision image analysis, and searchable session history into one calm workspace.
             </p>
-            <a href="register.html" class="btn btn-wizzy px-4">Create Free Account</a>
+
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <a href="register.html" id="heroStartBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-label-lg transition-colors duration-state-change">
+                <span>Get started</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a href="login.html" id="heroLoginBtn" class="inline-flex items-center gap-1.5 text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary underline underline-offset-4 decoration-light-outline-variant dark:decoration-dark-outline-variant hover:decoration-light-primary dark:hover:decoration-dark-primary transition-colors duration-state-change py-2">
+                <span>Sign in to workspace</span>
+              </a>
+            </div>
           </div>
-          <div class="col-lg-7">
-            <div class="row g-3">
-              <div class="col-sm-4">
-                <div class="wizzy-card p-3 h-100">
-                  <span class="badge badge-feature mb-2">Step 1</span>
-                  <h6 class="fw-semibold">Register &amp; Login</h6>
-                  <p class="small text-secondary mb-0">JWT-secured authentication protects your workspace.</p>
-                </div>
+
+          <!-- Swiss Specification Index -->
+          <aside aria-label="Platform specifications" class="lg:col-span-5 grid grid-cols-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="py-3.5 pr-4 border-b border-r border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Workspaces</span>
+              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Chat, Content, Image, Tools</span>
+            </div>
+            <div class="py-3.5 pl-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Models</span>
+              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Gemini AI · Vision &amp; Text</span>
+            </div>
+            <div class="py-3.5 pr-4 border-b border-r border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Security</span>
+              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">JWT revocation &amp; RBAC</span>
+            </div>
+            <div class="py-3.5 pl-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Archive</span>
+              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Searchable MongoDB history</span>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Interactive Product Showcase (5 Views) -->
+        <div class="mt-10 lg:mt-12">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Wizzy AI interface views">
+              <button type="button" role="tab" aria-selected="true" data-preview-tab="dashboard" class="px-3 py-1.5 rounded text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change">Dashboard</button>
+              <button type="button" role="tab" aria-selected="false" data-preview-tab="chat" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">AI Chat</button>
+              <button type="button" role="tab" aria-selected="false" data-preview-tab="content" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Content Studio</button>
+              <button type="button" role="tab" aria-selected="false" data-preview-tab="image" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Image Studio</button>
+              <button type="button" role="tab" aria-selected="false" data-preview-tab="tools" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Explore Tools</button>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Interactive workspace preview</span>
+          </div>
+
+          <div class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest overflow-hidden">
+            <div class="h-10 px-4 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <img src="assets/logo-mark.png" alt="Wizzy AI" class="h-4 w-auto" />
+                <span class="text-label-md text-light-on-surface dark:text-dark-on-surface font-medium">Wizzy AI</span>
               </div>
-              <div class="col-sm-4">
-                <div class="wizzy-card p-3 h-100">
-                  <span class="badge badge-feature mb-2">Step 2</span>
-                  <h6 class="fw-semibold">Select AI Tool</h6>
-                  <p class="small text-secondary mb-0">Pick from 6 specialized AI utilities and enter text.</p>
-                </div>
-              </div>
-              <div class="col-sm-4">
-                <div class="wizzy-card p-3 h-100">
-                  <span class="badge badge-feature mb-2">Step 3</span>
-                  <h6 class="fw-semibold">Save &amp; Manage</h6>
-                  <p class="small text-secondary mb-0">Copy results or review them in your personal history.</p>
-                </div>
-              </div>
+              <span id="preview-url" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">wizzy-ai-studio/dashboard</span>
+              <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hidden sm:inline">Live Preview</span>
+            </div>
+            <div id="preview-stage" class="p-5 sm:p-6 min-h-[260px]"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features Section -->
+      <section id="features" class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest py-14 lg:py-16">
+        <div class="max-w-[1320px] mx-auto px-4 sm:px-6">
+          <div class="max-w-2xl mb-10">
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">Core Architecture</span>
+            <h2 class="font-headline text-display-md-mobile lg:text-display-md text-light-on-surface dark:text-dark-on-surface mt-2">
+              Purpose-built studios in one cohesive workspace.
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">chat_bubble_outline</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Multi-Turn AI Chat</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Real-time SSE streaming with persistent saved conversation threads stored in MongoDB.</p>
+            </div>
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">edit_note</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Content &amp; Code Studio</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Drafting, tone-aware rewriting, summarization, grammar, Q&amp;A, and 12+ language code debugging with A/B comparison.</p>
+            </div>
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">image_search</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Vision Image Studio</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Multimodal image analysis for screenshots, diagrams, OCR text extraction, and UI critiques.</p>
+            </div>
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">history</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Searchable History &amp; Sharing</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Filter by feature, tags, or favorites; export JSON/CSV/Markdown; or publish read-only share links.</p>
+            </div>
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">tune</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Personas, Templates &amp; Presets</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Configure default system instructions, save custom presets, and launch curated prompt templates in one click.</p>
+            </div>
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">shield_lock</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Security &amp; Admin Health</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">JWT token-version revocation, active session logs, per-user daily quotas, and an RBAC-protected Admin panel.</p>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
+      </section>
 
-  <!-- Footer -->
-  <footer class="wizzy-footer">
-    <div class="container">
-      <div class="row g-4 pb-4 border-bottom border-secondary-subtle">
-        <!-- Brand & Contact -->
-        <div class="col-lg-4 col-md-6">
-          <h5 class="fw-bold text-white mb-2">Wizzy AI</h5>
-          <p class="small text-secondary mb-3">
-            Intelligent AI text &amp; vision platform offering text generation, summarization, rewriting, grammar correction, multi-turn chat, and image analysis.
-          </p>
-          <ul class="list-unstyled small text-secondary mb-3">
-            <li class="mb-1"><i class="bi bi-envelope me-2"></i>support@wizzyai.in</li>
-            <li><i class="bi bi-geo-alt me-2"></i>Jaipur, Rajasthan, India</li>
-          </ul>
-          <div class="d-flex gap-2">
-            <a href="#features" class="footer-social-btn" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-            <a href="#features" class="footer-social-btn" aria-label="Twitter"><i class="bi bi-twitter-x"></i></a>
-            <a href="#features" class="footer-social-btn" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-            <a href="#features" class="footer-social-btn" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+      <!-- Use Cases Section -->
+      <section id="use-cases" class="border-t border-light-outline-variant dark:border-dark-outline-variant py-14 lg:py-16">
+        <div class="max-w-[1320px] mx-auto px-4 sm:px-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+            <div>
+              <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">Built for Daily Workflows</span>
+              <h2 class="font-headline text-display-md-mobile lg:text-display-md text-light-on-surface dark:text-dark-on-surface mt-2">
+                Three workflows, zero friction.
+              </h2>
+            </div>
+            <a href="register.html" class="inline-flex items-center gap-1.5 text-label-lg text-light-primary dark:text-dark-primary hover:underline">
+              <span>Create free account</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">01 / Engineering</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mt-2 mb-2">Code Review &amp; SQL</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Debug functions, refactor modules, and copy syntax-formatted code blocks directly into your editor.</p>
+            </div>
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">02 / Writing &amp; Docs</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mt-2 mb-2">Structured Drafting</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Upload PDFs or markdown notes, summarize key decisions, and compare concise vs. detailed drafts side by side.</p>
+            </div>
+            <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">03 / Visual &amp; Research</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mt-2 mb-2">Screenshot &amp; Diagram QA</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Drop architecture diagrams or UI screenshots into Image Studio to extract text and inspect details.</p>
+            </div>
           </div>
         </div>
+      </section>
+    </main>
 
-        <!-- AI Tools -->
-        <div class="col-lg-2 col-md-6 col-6">
-          <h6 class="fw-semibold text-white mb-3">AI Tools</h6>
-          <ul class="list-unstyled small mb-0">
-            <li><a href="index.html" class="footer-link">Home</a></li>
-            <li><a href="workspace.html?feature=generate" class="footer-link">Text Generation</a></li>
-            <li><a href="workspace.html?feature=chat" class="footer-link">Multi-Turn Chat</a></li>
-            <li><a href="workspace.html?feature=image" class="footer-link">Image AI</a></li>
-            <li><a href="workspace.html?feature=summarize" class="footer-link">Summarizer</a></li>
-          </ul>
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest py-6 safe-px">
+      <div class="max-w-[1320px] mx-auto px-2 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div class="flex items-center gap-2">
+          <img src="assets/logo-mark.png" alt="Wizzy AI" class="h-4 w-auto" />
+          <span>Wizzy AI · Intelligent Full-Stack Platform</span>
         </div>
-
-        <!-- Account & Help -->
-        <div class="col-lg-3 col-md-6 col-6">
-          <h6 class="fw-semibold text-white mb-3">Account</h6>
-          <ul class="list-unstyled small mb-0">
-            <li><a href="dashboard.html" class="footer-link">Dashboard</a></li>
-            <li><a href="history.html" class="footer-link">Activity History</a></li>
-            <li><a href="profile.html" class="footer-link">Profile Settings</a></li>
-            <li><a href="reset-password.html" class="footer-link">Reset Password</a></li>
-            <li><a href="login.html" class="footer-link">Login / Register</a></li>
-          </ul>
-        </div>
-
-        <!-- Stay Updated -->
-        <div class="col-lg-3 col-md-6">
-          <h6 class="fw-semibold text-white mb-2">Stay Updated</h6>
-          <p class="small text-secondary mb-3">
-            Subscribe to our newsletter for new AI features and updates.
-          </p>
-          <form id="newsletterForm" class="d-flex flex-column gap-2">
-            <input type="email" id="newsletterEmail" class="form-control form-control-sm" placeholder="Your email" required />
-            <button type="submit" class="btn btn-wizzy btn-sm px-3 align-self-start">Subscribe</button>
-          </form>
+        <div class="flex items-center gap-4">
+          <a href="login.html" class="hover:text-light-on-surface dark:hover:text-dark-on-surface">Login</a>
+          <a href="register.html" class="hover:text-light-on-surface dark:hover:text-dark-on-surface">Register</a>
         </div>
       </div>
+    </footer>
+  </div>
 
-      <div class="pt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-        <div class="small text-secondary">&copy; <span id="year"></span> Wizzy AI. All Rights Reserved.</div>
-        <div class="d-flex flex-wrap gap-2">
-          <span class="footer-badge"><i class="bi bi-stars text-info"></i>Gemini AI</span>
-          <span class="footer-badge"><i class="bi bi-shield-lock text-success"></i>JWT Auth</span>
-          <span class="footer-badge"><i class="bi bi-database text-primary"></i>MongoDB</span>
-          <span class="footer-badge"><i class="bi bi-bootstrap text-info"></i>Bootstrap 5</span>
-        </div>
-      </div>
-    </div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261202f"></script>
   <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-    if (window.Wizzy && window.Wizzy.getToken()) {
-      document.getElementById('navAuthActions').innerHTML = `
-        <a href="dashboard.html" class="btn btn-wizzy px-3"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
-      `;
-      const cta = document.getElementById('heroCta');
-      cta.href = 'dashboard.html';
-      cta.innerHTML = '<i class="bi bi-speedometer2 me-2"></i>Go to Dashboard';
-    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const mobileBtn = document.getElementById('mobile-nav-btn');
+      const mobilePanel = document.getElementById('mobile-nav-panel');
+      mobileBtn?.addEventListener('click', () => mobilePanel?.classList.toggle('hidden'));
 
-    const newsletterForm = document.getElementById('newsletterForm');
-    if (newsletterForm) {
-      newsletterForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const email = document.getElementById('newsletterEmail').value.trim();
-        if (!email) return;
-        newsletterForm.reset();
-        if (window.Wizzy?.showToast) {
-          window.Wizzy.showToast('Subscribed to Wizzy AI updates!');
+      // If user is already logged in, update header/hero CTAs to go straight to Dashboard
+      if (window.Wizzy?.getToken()) {
+        const heroStart = document.getElementById('heroStartBtn');
+        const heroLogin = document.getElementById('heroLoginBtn');
+        if (heroStart) {
+          heroStart.href = 'dashboard.html';
+          heroStart.querySelector('span').textContent = 'Open workspace';
         }
-      });
-    }
+        if (heroLogin) {
+          heroLogin.href = 'workspace.html';
+          heroLogin.querySelector('span').textContent = 'Go to Content Studio';
+        }
+      }
+
+      const views = {
+        dashboard: {
+          url: 'wizzy-ai-studio/dashboard',
+          html: `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Total generations</span>
+                <div class="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums mt-1">1,248</div>
+              </div>
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Saved threads</span>
+                <div class="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums mt-1">34</div>
+              </div>
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Most used studio</span>
+                <div class="text-title-md text-light-on-surface dark:text-dark-on-surface mt-1">Code Assistant</div>
+              </div>
+            </div>
+            <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Personalized command center with live MongoDB analytics, date-range filters, and one-click studio access.
+            </div>
+          `,
+        },
+        chat: {
+          url: 'wizzy-ai-studio/chat',
+          html: `
+            <div class="space-y-3">
+              <div class="chat-bubble chat-bubble-user text-body-sm">Summarize the CAP theorem in two crisp sentences.</div>
+              <div class="chat-bubble chat-bubble-ai text-body-sm">A distributed data store can guarantee at most two of Consistency, Availability, and Partition Tolerance simultaneously. Because network partitions are unavoidable, systems choose between CP (consistency) and AP (availability).</div>
+            </div>
+          `,
+        },
+        content: {
+          url: 'wizzy-ai-studio/content-studio',
+          html: `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Prompt · Code Assistant (SQL)</span>
+                <p class="text-body-sm text-light-on-surface dark:text-dark-on-surface mt-2">Find top 5 customers by monthly revenue over the past 90 days.</p>
+              </div>
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">
+                SELECT customer_id, SUM(amount) AS total<br/>FROM orders WHERE created_at &gt;= NOW() - INTERVAL '90 days'<br/>GROUP BY customer_id ORDER BY total DESC LIMIT 5;
+              </div>
+            </div>
+          `,
+        },
+        image: {
+          url: 'wizzy-ai-studio/image-studio',
+          html: `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+              <div class="p-6 rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span class="material-symbols-outlined text-[28px] block mb-1" aria-hidden="true">image</span>
+                Upload PNG, JPG, WEBP, or GIF for Gemini Vision inspection
+              </div>
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                Extracts OCR text, explains architecture diagrams, and audits UI layouts in seconds.
+              </div>
+            </div>
+          `,
+        },
+        tools: {
+          url: 'wizzy-ai-studio/explore-tools',
+          html: `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-body-sm">
+              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Text Generation</div>
+              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Summarization</div>
+              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Code Assistant</div>
+              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Vision Analysis</div>
+            </div>
+          `,
+        },
+      };
+
+      const stage = document.getElementById('preview-stage');
+      const urlEl = document.getElementById('preview-url');
+      const tabs = document.querySelectorAll('[data-preview-tab]');
+
+      function showPreview(key) {
+        const view = views[key] || views.dashboard;
+        if (stage) stage.innerHTML = view.html;
+        if (urlEl) urlEl.textContent = view.url;
+        tabs.forEach((btn) => {
+          const active = btn.dataset.previewTab === key;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.className = active
+            ? 'px-3 py-1.5 rounded text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change'
+            : 'px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change';
+        });
+      }
+
+      tabs.forEach((btn) => btn.addEventListener('click', () => showPreview(btn.dataset.previewTab)));
+      showPreview('dashboard');
+    });
   </script>
 </body>
 </html>
