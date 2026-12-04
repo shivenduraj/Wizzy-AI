@@ -1,20 +1,117 @@
-# Wizzy AI – Intelligent Full Stack Web Application
+# Wizzy AI – Intelligent Full-Stack Generative AI Platform
 
-Wizzy AI is a full-stack, AI-enabled web platform built with **HTML5, CSS3, JavaScript, Bootstrap 5**, **Node.js, Express.js**, **MongoDB & Mongoose**, **JWT Authentication**, and **Google Gemini / OpenAI Generative AI APIs**.
+Wizzy AI is a production-ready, full-stack Generative AI web platform built with **HTML5, CSS3, JavaScript, Bootstrap 5**, **Node.js, Express.js**, **MongoDB & Mongoose**, **JWT Authentication (with server-side revocation & RBAC)**, and **Google Gemini / OpenAI APIs**.
+
+- **Live Frontend (Vercel):** https://wizzy-ai-studio.vercel.app
+- **Live Backend (Render):** https://wizzy-ai-backend.onrender.com
 
 ---
 
-## Features
-- **User Authentication & Profile Management:** Secure registration, login, JWT-protected routes, and profile editing.
-- **6 Specialized AI Tools:**
-  1. AI Text Generation
-  2. Text Summarization
-  3. Content Rewriting (with selectable tone/style)
-  4. Grammar Correction
-  5. Question Answering
-  6. Creative Content Generation
-- **Personal AI History:** Every generation is stored in MongoDB per user, with search, feature filtering, modal inspection, copy, download, and delete.
-- **Security Hardening:** `bcryptjs` password hashing, `helmet` security headers, `cors` origin allowlisting, `express-rate-limit`, and centralized error handling.
+## Key Features
+
+### AI Workspace & Capabilities
+- **9+ Specialized AI Modes:**
+  1. **AI Text Generation**
+  2. **Text Summarization**
+  3. **Content Rewriting** (with selectable target tone)
+  4. **Grammar Correction**
+  5. **Question Answering**
+  6. **Creative Content Generation**
+  7. **Code Assistant & Debugger** (12+ programming languages with syntax-styled code cards & one-click per-block copy)
+  8. **Multimodal Vision Image Analysis** (PNG, JPG, WEBP, GIF upload + prompt)
+  9. **Multi-Turn AI Chat** with **Persistent Saved Chat Threads** (`ChatThread`)
+- **Real-Time Streaming & Productivity:**
+  - Server-Sent Events (**SSE**) token streaming
+  - **A/B Side-by-Side Compare Mode**
+  - **AI Prompt Enhancer** (`POST /api/ai/enhance-prompt`)
+  - **Curated Prompt Templates Gallery** (8 categorized templates with search & one-click launch)
+  - **Custom Saved Presets** (`Preset`)
+  - **Default AI Persona / Custom Instructions** (profile-level system prompt applied automatically)
+  - **Output Language (16 languages) & Length Control**, **PDF/Document Upload** (`pdf.js`), **Voice Input**, and **Text-to-Speech**
+
+### Security, Quotas & Administration
+- **Authentication & Session Control:** `bcryptjs` password hashing, JWT authentication with server-side revocation (`tokenVersion`), Active Sessions & Login Activity Log, Logout All Devices, Forgot/Reset Password, and Self-Service Account Deletion.
+- **Role-Based Access Control (RBAC):** `protect` + `authorize('admin')` middleware protecting `/api/admin/*`.
+- **Rate Limiting & Daily Quota:** Express rate limiters (`authLimiter`, `aiLimiter`) plus per-user **Daily AI Usage Quota** (`dailyQuotaGuard`, `429` enforcement, and live workspace quota meter).
+- **Admin Dashboard & System Health Panel (`admin.html`):** Live database status, server uptime, Node/heap memory metrics, Gemini key status, platform counters, top AI features, recent activity, and searchable user role management.
+
+### Analytics, History & Sharing
+- **Dashboard Usage Analytics:** Total generations, date-range filters (`7 / 15 / 30 / custom`), and usage by tool.
+- **Activity History (`history.html`):** Search, feature & tag filters, favorites, custom tags (`PATCH /api/history/:id/tags`), bulk delete, JSON/CSV/Markdown/TXT export, and **Shareable Public Read-Only Links** (`share.html`).
+- **PWA & Theme Support:** Installable Progressive Web App (`manifest.json`, `sw.js`) with Dark/Light theme toggle.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+  User["Browser / PWA Client (Vercel / localhost:5501)"] -->|"REST JSON + JWT / SSE"| API["Express.js API Server (Render / localhost:5050)"]
+  API -->|"Auth, RBAC, Rate Limit & Daily Quota"| MW["Middleware (protect, authorize, dailyQuotaGuard)"]
+  MW -->|"Mongoose ODM"| DB[("MongoDB Atlas / Local MongoDB")]
+  API -->|"HTTPS / Streaming"| AI["Google Gemini / OpenAI API"]
+```
+
+---
+
+## Database Schema (MongoDB / Mongoose)
+
+```mermaid
+erDiagram
+  USER ||--o{ AI_HISTORY : creates
+  USER ||--o{ CHAT_THREAD : owns
+  USER ||--o{ PRESET : saves
+
+  USER {
+    ObjectId _id
+    string name
+    string email
+    string password
+    string role
+    number tokenVersion
+    string customInstructions
+    array loginHistory
+  }
+  AI_HISTORY {
+    ObjectId _id
+    ObjectId userId
+    string feature
+    string userInput
+    string aiResponse
+    boolean isFavorite
+    array tags
+    string shareId
+    boolean isPublic
+  }
+  CHAT_THREAD {
+    ObjectId _id
+    ObjectId userId
+    string title
+    array messages
+  }
+  PRESET {
+    ObjectId _id
+    ObjectId userId
+    string label
+    string feature
+    string prompt
+  }
+```
+
+---
+
+## API Endpoints Summary
+
+| Group | Endpoints | Auth |
+| --- | --- | --- |
+| **Health** | `GET /api/health` | Public |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` | Public / JWT |
+| **AI** | `GET /api/ai/quota`, `POST /api/ai/stream`, `POST /api/ai/chat/stream`, `POST /api/ai/image-analyze`, `POST /api/ai/enhance-prompt`, `POST /api/ai/{generate,summarize,rewrite,grammar,ask,creative}` | JWT + Quota |
+| **Chats** | `GET /api/chats`, `GET /api/chats/:id`, `DELETE /api/chats/:id` | JWT (Owner) |
+| **History** | `GET /api/history`, `GET /api/history/stats`, `GET /api/history/:id`, `PATCH /api/history/:id/{favorite,tags,share}`, `GET /api/history/shared/:shareId`, `DELETE /api/history/:id`, `DELETE /api/history/bulk`, `DELETE /api/history` | JWT / Public Share |
+| **Presets** | `GET /api/presets`, `POST /api/presets`, `DELETE /api/presets/:id` | JWT (Owner) |
+| **Users** | `GET /api/users/profile`, `PUT /api/users/profile`, `PUT /api/users/password`, `DELETE /api/users/profile`, `GET /api/users/sessions`, `POST /api/users/logout-all` | JWT |
+| **Admin** | `GET /api/admin/health`, `GET /api/admin/users`, `PATCH /api/admin/users/:id/role` | JWT + Admin |
 
 ---
 
@@ -22,37 +119,30 @@ Wizzy AI is a full-stack, AI-enabled web platform built with **HTML5, CSS3, Java
 ```text
 Wizzy-AI/
 ├── frontend/
-│   ├── index.html
-│   ├── register.html
-│   ├── login.html
-│   ├── dashboard.html
-│   ├── workspace.html
-│   ├── history.html
-│   ├── profile.html
+│   ├── index.html, register.html, login.html, reset-password.html
+│   ├── dashboard.html, workspace.html, history.html, profile.html, admin.html, share.html
+│   ├── manifest.json, sw.js, assets/icon.svg
 │   ├── css/style.css
-│   └── js/{config,auth,dashboard,ai,history,profile}.js
+│   └── js/{config,auth,dashboard,ai,history,profile,admin,share}.js
 ├── backend/
 │   ├── config/database.js
-│   ├── controllers/{auth,ai,history,user}Controller.js
+│   ├── controllers/{auth,ai,chat,history,preset,user,admin}Controller.js
 │   ├── middleware/{auth,error,rateLimit}Middleware.js
-│   ├── models/{User,AIHistory}.js
-│   ├── routes/{auth,ai,history,user}Routes.js
+│   ├── models/{User,AIHistory,ChatThread,Preset}.js
+│   ├── routes/{auth,ai,chat,history,preset,user,admin}Routes.js
 │   ├── services/aiService.js
 │   ├── tests/api.test.js
-│   ├── server.js
-│   ├── package.json
-│   └── .env.example
+│   ├── server.js, package.json, .env.example
 ├── docs/
 │   ├── API_DOCUMENTATION.md
 │   └── TEST_REPORT.md
 ├── render.yaml
-├── vercel.json
-└── .gitignore
+└── vercel.json
 ```
 
 ---
 
-## Local Setup & Execution
+## Local Setup & Automated Testing
 
 ### 1. Backend Setup
 ```bash
@@ -60,50 +150,23 @@ cd backend
 npm install
 cp .env.example .env
 ```
-Edit `backend/.env` and set:
-- `MONGO_URI` (local MongoDB or MongoDB Atlas connection string)
-- `JWT_SECRET` (a strong random secret)
-- `GEMINI_API_KEY` (from Google AI Studio) or `OPENAI_API_KEY` (with `AI_PROVIDER=openai`)
-
-Start the backend server:
+Configure `backend/.env` (`PORT=5050`, `MONGO_URI`, `JWT_SECRET`, `GEMINI_API_KEY`, `CORS_ORIGINS`), then run:
 ```bash
 npm run dev   # or npm start
 ```
-Backend runs at `http://localhost:5000` (health check: `GET /api/health`).
 
 ### 2. Frontend Setup
-Serve the `frontend/` directory with any static server (e.g., VS Code Live Server on port `5500` or `npx serve frontend -l 5500`):
 ```bash
-npx serve frontend -l 5500
+python3 -m http.server 5501 --directory frontend
 ```
-Open `http://localhost:5500` in your browser. `frontend/js/config.js` automatically targets `http://localhost:5000/api` when running locally.
+Open `http://localhost:5501` in your browser. `frontend/js/config.js` automatically targets `http://localhost:5050/api` when running locally.
 
-### 3. Run Automated Tests
+### 3. Run Automated Tests (33 Jest + Supertest Tests)
 ```bash
 cd backend
 npm test
 ```
-
----
-
-## Cloud Deployment Guide
-
-### 1. Database (MongoDB Atlas)
-1. Create a free M0 cluster on [MongoDB Atlas](https://www.mongodb.com/atlas).
-2. Create a database user and allow network access (`0.0.0.0/0` for Render).
-3. Copy the connection string into `MONGO_URI`.
-
-### 2. Backend (Render)
-1. Push this repository to GitHub.
-2. Create a **New Web Service** on [Render](https://render.com) (or use `render.yaml` Blueprint).
-3. Set Root Directory to `backend`, Build Command to `npm install`, Start Command to `npm start`.
-4. Add environment variables: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `GEMINI_API_KEY`, `CORS_ORIGINS=https://your-frontend.vercel.app`.
-5. Verify `https://<your-render-app>.onrender.com/api/health`.
-
-### 3. Frontend (Vercel or Netlify)
-1. Update `PRODUCTION_API_URL` in `frontend/js/config.js` with your Render backend URL (`https://<your-render-app>.onrender.com/api`).
-2. Deploy the `frontend/` directory on [Vercel](https://vercel.com) or [Netlify](https://www.netlify.com).
-3. Update `CORS_ORIGINS` on Render to match your live Vercel/Netlify domain.
+> On macOS with Homebrew MongoDB, run: `MONGOMS_SYSTEM_BINARY=/opt/homebrew/bin/mongod npm test`
 
 ---
 
