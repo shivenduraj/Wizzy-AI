@@ -1,16 +1,23 @@
-const CACHE_NAME = 'wizzy-ai-v1';
+const CACHE_NAME = 'wizzy-ai-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/login.html',
   '/register.html',
+  '/reset-password.html',
   '/dashboard.html',
+  '/chat.html',
   '/workspace.html',
+  '/image-studio.html',
+  '/tools.html',
   '/history.html',
   '/profile.html',
+  '/admin.html',
+  '/share.html',
   '/css/style.css',
+  '/js/tailwind-config.js',
   '/js/config.js',
-  '/assets/icon.svg',
+  '/assets/logo-mark.png',
 ];
 
 self.addEventListener('install', (event) => {

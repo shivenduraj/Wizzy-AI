@@ -1,190 +1,147 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#6366f1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <title>Admin &amp; System Health – Wizzy AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link href="css/style.css?v=20261201z" rel="stylesheet" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Admin &amp; System Health — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <script src="js/config.js?v=20261204name"></script>
 </head>
-<body>
-  <nav class="navbar navbar-expand-lg wizzy-navbar sticky-top">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="dashboard.html">
-        <span class="brand-icon"><i class="bi bi-stars"></i></span>
-        <span class="brand-logo">Wizzy AI</span>
-      </a>
-      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#appNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="appNav">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
-          <li class="nav-item"><a class="nav-link" href="dashboard.html"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="workspace.html"><i class="bi bi-cpu me-1"></i>AI Workspace</a></li>
-          <li class="nav-item"><a class="nav-link" href="history.html"><i class="bi bi-clock-history me-1"></i>History</a></li>
-          <li class="nav-item"><a class="nav-link" href="profile.html"><i class="bi bi-person-circle me-1"></i>Profile</a></li>
-          <li class="nav-item"><a class="nav-link active" href="admin.html"><i class="bi bi-shield-lock me-1"></i>Admin</a></li>
-        </ul>
-        <div class="d-flex align-items-center gap-3">
-          <a href="profile.html" class="text-secondary small d-none d-md-inline text-decoration-none" id="navUserName"></a>
-          <button class="btn btn-outline-danger btn-sm" id="logoutBtn">
-            <i class="bi bi-box-arrow-right me-1"></i>Logout
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 cq-workspace safe-pb">
+      <div class="max-w-[1200px] mx-auto space-y-6">
+
+        <div id="adminAlert"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">Admin Control Plane</span>
+            <h1 class="font-headline text-headline-lg mt-1">Admin Dashboard &amp; System Health</h1>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Monitor live server health, database connectivity, platform usage, and user roles.</p>
+          </div>
+          <button type="button" id="refreshAdminBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>Refresh Metrics
           </button>
         </div>
-      </div>
-    </div>
-  </nav>
 
-  <main class="container py-3 py-md-4">
-    <div id="adminAlert" class="mb-3"></div>
+        <div id="adminContent" class="space-y-6">
+          <!-- System Health -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Database Status</span>
+              <div id="healthDbStatus" class="text-title-md mt-1">—</div>
+              <div id="healthDbName" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate mt-0.5">—</div>
+            </div>
+            <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Server Uptime</span>
+              <div id="healthUptime" class="font-mono text-title-md tabular-nums mt-1">—</div>
+              <div id="healthNode" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">—</div>
+            </div>
+            <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Heap Memory</span>
+              <div id="healthMemory" class="font-mono text-title-md tabular-nums mt-1">—</div>
+              <div id="healthRss" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">—</div>
+            </div>
+            <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Gemini AI Key</span>
+              <div id="healthGemini" class="text-title-md mt-1">—</div>
+              <div id="healthTimestamp" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">—</div>
+            </div>
+          </div>
 
-    <div class="wizzy-glass p-3 p-md-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-      <div>
-        <span class="badge badge-feature mb-1"><i class="bi bi-shield-check me-1"></i>Admin Control Plane</span>
-        <h2 class="fw-bold mb-1">Admin Dashboard &amp; System Health</h2>
-        <p class="text-secondary small mb-0">
-          Monitor live server health, database connectivity, platform usage, and manage user roles.
-        </p>
-      </div>
-      <button class="btn btn-outline-wizzy btn-sm" id="refreshAdminBtn">
-        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Metrics
-      </button>
-    </div>
+          <!-- Platform Counts -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Total Users</span>
+              <div id="countUsers" class="font-mono text-display-md tabular-nums mt-1">—</div>
+              <div id="countAdmins" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">— admins</div>
+            </div>
+            <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">AI Generations</span>
+              <div id="countHistory" class="font-mono text-display-md tabular-nums mt-1">—</div>
+              <div class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Stored history items</div>
+            </div>
+            <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Saved Chat Threads</span>
+              <div id="countChats" class="font-mono text-display-md tabular-nums mt-1">—</div>
+              <div class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Multi-turn conversations</div>
+            </div>
+            <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Custom Presets</span>
+              <div id="countPresets" class="font-mono text-display-md tabular-nums mt-1">—</div>
+              <div class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">User-saved templates</div>
+            </div>
+          </div>
 
-    <div id="adminContent">
-      <!-- System Health Row -->
-      <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-          <div class="wizzy-card p-3 h-100">
-            <div class="small text-secondary mb-1">Database Status</div>
-            <div class="fs-5 fw-bold" id="healthDbStatus">—</div>
-            <div class="small text-secondary text-truncate" id="healthDbName">—</div>
+          <!-- Top Features & Recent Activity -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <h2 class="font-headline text-headline-sm mb-4">Top AI Features</h2>
+              <div id="topFeaturesList" class="space-y-2.5 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading...</div>
+            </div>
+            <div class="lg:col-span-7 p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <h2 class="font-headline text-headline-sm mb-4">Recent Platform Activity</h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <th class="py-2 pr-3 font-medium">User</th>
+                      <th class="py-2 pr-3 font-medium">Feature</th>
+                      <th class="py-2 pr-3 font-medium">Prompt</th>
+                      <th class="py-2 font-medium">Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentActivityBody" class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-sm">
+                    <tr><td colspan="4" class="py-4 text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="wizzy-card p-3 h-100">
-            <div class="small text-secondary mb-1">Server Uptime</div>
-            <div class="fs-5 fw-bold" id="healthUptime">—</div>
-            <div class="small text-secondary" id="healthNode">—</div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="wizzy-card p-3 h-100">
-            <div class="small text-secondary mb-1">Heap Memory</div>
-            <div class="fs-5 fw-bold" id="healthMemory">—</div>
-            <div class="small text-secondary" id="healthRss">—</div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="wizzy-card p-3 h-100">
-            <div class="small text-secondary mb-1">Gemini AI Key</div>
-            <div class="fs-5 fw-bold" id="healthGemini">—</div>
-            <div class="small text-secondary" id="healthTimestamp">—</div>
-          </div>
-        </div>
-      </div>
 
-      <!-- Platform Counts Row -->
-      <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-          <div class="wizzy-card p-3 h-100">
-            <div class="small text-secondary">Total Users</div>
-            <div class="fs-3 fw-bold" id="countUsers">—</div>
-            <div class="small text-secondary" id="countAdmins">— admins</div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="wizzy-card p-3 h-100">
-            <div class="small text-secondary">AI Generations</div>
-            <div class="fs-3 fw-bold" id="countHistory">—</div>
-            <div class="small text-secondary">Stored history items</div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="wizzy-card p-3 h-100">
-            <div class="small text-secondary">Saved Chat Threads</div>
-            <div class="fs-3 fw-bold" id="countChats">—</div>
-            <div class="small text-secondary">Multi-turn conversations</div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="wizzy-card p-3 h-100">
-            <div class="small text-secondary">Custom Presets</div>
-            <div class="fs-3 fw-bold" id="countPresets">—</div>
-            <div class="small text-secondary">User-saved templates</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Feature Breakdown & Recent Activity -->
-      <div class="row g-3 mb-4">
-        <div class="col-lg-5">
-          <div class="wizzy-glass p-3 p-md-4 h-100">
-            <h5 class="fw-semibold mb-3"><i class="bi bi-bar-chart me-2 text-primary"></i>Top AI Features</h5>
-            <div id="topFeaturesList" class="d-flex flex-column gap-2 small text-secondary">Loading...</div>
-          </div>
-        </div>
-        <div class="col-lg-7">
-          <div class="wizzy-glass p-3 p-md-4 h-100">
-            <h5 class="fw-semibold mb-3"><i class="bi bi-activity me-2 text-primary"></i>Recent Platform Activity</h5>
-            <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+          <!-- User Management -->
+          <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="font-headline text-headline-sm">User Management</h2>
+              <input type="text" id="userSearchInput" placeholder="Search name or email..." class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm w-full sm:w-64" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="text-secondary small">
-                    <th>User</th>
-                    <th>Feature</th>
-                    <th>Prompt</th>
-                    <th>Time</th>
+                  <tr class="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <th class="py-2 pr-3 font-medium">Name</th>
+                    <th class="py-2 pr-3 font-medium">Email</th>
+                    <th class="py-2 pr-3 font-medium">Role</th>
+                    <th class="py-2 pr-3 font-medium">Generations</th>
+                    <th class="py-2 pr-3 font-medium">Joined</th>
+                    <th class="py-2 text-right font-medium">Action</th>
                   </tr>
                 </thead>
-                <tbody id="recentActivityBody">
-                  <tr><td colspan="4" class="text-secondary small">Loading...</td></tr>
+                <tbody id="usersTableBody" class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-sm">
+                  <tr><td colspan="6" class="py-4 text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading users...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- User Management -->
-      <div class="wizzy-glass p-3 p-md-4">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <h5 class="fw-semibold mb-0"><i class="bi bi-people me-2 text-primary"></i>User Management</h5>
-          <div class="input-group input-group-sm" style="max-width: 280px;">
-            <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="text" class="form-control" id="userSearchInput" placeholder="Search name or email..." />
-          </div>
-        </div>
-        <div class="table-responsive">
-          <table class="table align-middle mb-0">
-            <thead>
-              <tr class="text-secondary small">
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Generations</th>
-                <th>Joined</th>
-                <th class="text-end">Action</th>
-              </tr>
-            </thead>
-            <tbody id="usersTableBody">
-              <tr><td colspan="6" class="text-secondary small">Loading users...</td></tr>
-            </tbody>
-          </table>
-        </div>
       </div>
-    </div>
-  </main>
+    </main>
+  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261202admin"></script>
-  <script src="js/admin.js?v=20261202admin"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Wizzy?.initAppShell('admin');
+    });
+  </script>
+  <script src="js/admin.js?v=20261204stitch"></script>
 </body>
 </html>

@@ -1,6 +1,5 @@
 /**
- * Wizzy AI - Frontend Configuration & Shared Utilities
- * Update PRODUCTION_API_URL with your deployed Render backend URL before deploying to Vercel/Netlify.
+ * Wizzy AI - Frontend Configuration, Theme, Markdown & App Shell
  */
 (function (window) {
   const PRODUCTION_API_URL = 'https://wizzy-ai-backend.onrender.com/api';
@@ -16,70 +15,24 @@
   const TOKEN_KEY = 'wizzy_token';
   const USER_KEY = 'wizzy_user';
   const THEME_KEY = 'wizzy_theme';
+  const SIDEBAR_KEY = 'wizzy_sidebar_collapsed';
 
   function applyTheme(theme) {
     const resolved = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
     document.documentElement.setAttribute('data-bs-theme', resolved);
     localStorage.setItem(THEME_KEY, resolved);
-    const btn = document.getElementById('themeToggleBtn');
-    if (btn) {
-      btn.innerHTML = resolved === 'light' ? '<i class="bi bi-moon-stars"></i>' : '<i class="bi bi-sun"></i>';
+
+    document.querySelectorAll('[data-theme-icon]').forEach((icon) => {
+      icon.textContent = resolved === 'light' ? 'dark_mode' : 'light_mode';
+    });
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
       btn.title = resolved === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
-    }
+    });
   }
 
-  // Apply saved theme immediately
-  applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const currentTheme = localStorage.getItem(THEME_KEY) || 'dark';
-    const logoutBtn = document.getElementById('logoutBtn');
-    const navActions = document.getElementById('navAuthActions');
-    const targetParent = logoutBtn ? logoutBtn.parentElement : navActions;
-
-    if (targetParent && !document.getElementById('themeToggleBtn')) {
-      const toggleBtn = document.createElement('button');
-      toggleBtn.type = 'button';
-      toggleBtn.id = 'themeToggleBtn';
-      toggleBtn.className = 'btn btn-outline-wizzy btn-sm';
-      toggleBtn.innerHTML = currentTheme === 'light' ? '<i class="bi bi-moon-stars"></i>' : '<i class="bi bi-sun"></i>';
-      toggleBtn.title = currentTheme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
-      toggleBtn.addEventListener('click', () => {
-        const next = document.documentElement.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light';
-        applyTheme(next);
-      });
-      targetParent.insertBefore(toggleBtn, targetParent.firstChild);
-    }
-
-    const storedUser = getStoredUser();
-    const navbarNav = document.querySelector('.navbar-nav');
-    if (storedUser && storedUser.role === 'admin' && navbarNav && !navbarNav.querySelector('a[href="admin.html"]')) {
-      const li = document.createElement('li');
-      li.className = 'nav-item';
-      li.innerHTML = '<a class="nav-link" href="admin.html"><i class="bi bi-shield-lock me-1"></i>Admin</a>';
-      navbarNav.appendChild(li);
-    }
-  });
-
-  // Delegated click handler for per-code-block Copy buttons
-  document.addEventListener('click', async (e) => {
-    const btn = e.target.closest('.copy-code-block-btn');
-    if (!btn) return;
-    const wrapper = btn.closest('.wizzy-code-wrapper');
-    const codeEl = wrapper?.querySelector('code');
-    if (!codeEl) return;
-    try {
-      await navigator.clipboard.writeText(codeEl.textContent || '');
-      const prevHtml = btn.innerHTML;
-      btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied!';
-      showToast('Code copied to clipboard!');
-      setTimeout(() => {
-        btn.innerHTML = prevHtml;
-      }, 1500);
-    } catch {
-      showToast('Could not access clipboard.', 'warning');
-    }
-  });
+  // Apply saved theme immediately to prevent flash
+  applyTheme(localStorage.getItem(THEME_KEY) || 'light');
 
   function getToken() {
     return localStorage.getItem(TOKEN_KEY);
@@ -177,8 +130,8 @@
   }
 
   function escapeHtml(str) {
-    if (typeof str !== 'string') return '';
-    return str
+    if (str == null) return '';
+    return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -186,14 +139,10 @@
       .replace(/'/g, '&#039;');
   }
 
-  /**
-   * Safely converts basic AI Markdown (headings, bold, italic, bullets, inline code)
-   * into sanitized HTML after escaping any raw HTML.
-   */
   function renderMarkdown(rawText) {
-    if (typeof rawText !== 'string' || !rawText.trim()) return '';
+    if (!rawText) return '';
     const escaped = escapeHtml(rawText);
-    const lines = escaped.split(/\r?\n/);
+    const lines = escaped.split('\n');
     const html = [];
     let inList = false;
     let inCode = false;
@@ -203,14 +152,14 @@
     const buildCodeBlockHtml = (lang, codeArr) => {
       const label = escapeHtml(lang || 'code');
       return `
-        <div class="wizzy-code-wrapper mb-3 border border-secondary-subtle rounded-3 overflow-hidden">
-          <div class="d-flex justify-content-between align-items-center px-3 py-1 border-bottom border-secondary-subtle bg-dark bg-opacity-50 small">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">${label}</span>
-            <button type="button" class="btn btn-sm btn-outline-wizzy copy-code-block-btn py-0 px-2" style="font-size: 0.75rem;">
-              <i class="bi bi-clipboard me-1"></i>Copy
+        <div class="wizzy-code-wrapper">
+          <div class="wizzy-code-header">
+            <span>${label}</span>
+            <button type="button" class="copy-code-block-btn inline-flex items-center gap-1 px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-[11px] font-sans font-medium transition-colors">
+              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">content_copy</span>Copy
             </button>
           </div>
-          <pre class="wizzy-code-block m-0 rounded-0 border-0"><code>${codeArr.join('\n')}</code></pre>
+          <pre class="wizzy-code-block"><code>${codeArr.join('\n')}</code></pre>
         </div>
       `;
     };
@@ -245,21 +194,21 @@
 
       if (/^###\s+(.+)/.test(trimmed)) {
         if (inList) { html.push('</ul>'); inList = false; }
-        html.push(`<h6 class="fw-bold text-info mt-3 mb-2">${formatInline(trimmed.replace(/^###\s+/, ''))}</h6>`);
+        html.push(`<h4 class="font-headline text-[15px] font-semibold text-light-on-surface dark:text-dark-on-surface mt-4 mb-1.5">${formatInline(trimmed.replace(/^###\s+/, ''))}</h4>`);
       } else if (/^##\s+(.+)/.test(trimmed)) {
         if (inList) { html.push('</ul>'); inList = false; }
-        html.push(`<h5 class="fw-bold text-info mt-3 mb-2">${formatInline(trimmed.replace(/^##\s+/, ''))}</h5>`);
+        html.push(`<h3 class="font-headline text-[16px] font-semibold text-light-on-surface dark:text-dark-on-surface mt-4 mb-1.5">${formatInline(trimmed.replace(/^##\s+/, ''))}</h3>`);
       } else if (/^#\s+(.+)/.test(trimmed)) {
         if (inList) { html.push('</ul>'); inList = false; }
-        html.push(`<h5 class="fw-bold text-body mt-3 mb-2">${formatInline(trimmed.replace(/^#\s+/, ''))}</h5>`);
+        html.push(`<h2 class="font-headline text-[18px] font-semibold text-light-on-surface dark:text-dark-on-surface mt-4 mb-2">${formatInline(trimmed.replace(/^#\s+/, ''))}</h2>`);
       } else if (/^[-*]\s+(.+)/.test(trimmed)) {
-        if (!inList) { html.push('<ul class="mb-2 ps-3">'); inList = true; }
-        html.push(`<li class="mb-1">${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
+        if (!inList) { html.push('<ul class="list-disc pl-5 mb-2.5 space-y-1">'); inList = true; }
+        html.push(`<li>${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
       } else if (trimmed === '') {
         if (inList) { html.push('</ul>'); inList = false; }
       } else {
         if (inList) { html.push('</ul>'); inList = false; }
-        html.push(`<p class="mb-2">${formatInline(trimmed)}</p>`);
+        html.push(`<p>${formatInline(trimmed)}</p>`);
       }
     }
 
@@ -267,7 +216,7 @@
     if (inCode && codeLines.length > 0) {
       html.push(buildCodeBlockHtml(codeLang, codeLines));
     }
-    return html.join('');
+    return `<div class="wizzy-markdown">${html.join('')}</div>`;
   }
 
   function formatDate(isoString) {
@@ -285,11 +234,23 @@
   function showAlert(containerId, message, type = 'danger') {
     const el = document.getElementById(containerId);
     if (!el) return;
+    const styles =
+      type === 'success'
+        ? 'border-success/40 bg-success-container dark:bg-success/15 text-on-success-container dark:text-green-300'
+        : type === 'warning'
+        ? 'border-warning/40 bg-warning-container dark:bg-warning/15 text-on-warning-container dark:text-amber-300'
+        : 'border-light-error/40 bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container';
+    const iconName = type === 'success' ? 'check_circle' : type === 'warning' ? 'warning' : 'error';
+
     el.innerHTML = `
-      <div class="alert alert-${type} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
-        <i class="bi ${type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'}"></i>
-        <div>${escapeHtml(message)}</div>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <div class="flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-md border text-body-sm ${styles}" role="alert">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">${iconName}</span>
+          <span>${escapeHtml(message)}</span>
+        </div>
+        <button type="button" class="shrink-0 opacity-70 hover:opacity-100" aria-label="Dismiss alert" onclick="this.closest('[role=alert]').remove()">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        </button>
       </div>
     `;
   }
@@ -304,26 +265,328 @@
     if (!container) {
       container = document.createElement('div');
       container.id = 'wizzy-toast-container';
-      container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
-      container.style.zIndex = '1080';
+      container.className = 'fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm';
       document.body.appendChild(container);
     }
 
-    const bgClass = type === 'success' ? 'text-bg-success' : type === 'warning' ? 'text-bg-warning' : 'text-bg-danger';
+    const styles =
+      type === 'success'
+        ? 'border-success/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface'
+        : type === 'warning'
+        ? 'border-warning/50 bg-warning-container dark:bg-dark-surface-container-lowest text-on-warning-container dark:text-amber-300'
+        : 'border-light-error/50 bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container';
+    const iconName = type === 'success' ? 'check_circle' : type === 'warning' ? 'warning' : 'error';
+    const iconColor = type === 'success' ? 'text-success' : type === 'warning' ? 'text-warning' : 'text-light-error dark:text-dark-error';
+
     const toastEl = document.createElement('div');
-    toastEl.className = `toast align-items-center ${bgClass} border-0`;
-    toastEl.setAttribute('role', 'alert');
+    toastEl.className = `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-md border shadow-md text-body-sm ${styles}`;
+    toastEl.setAttribute('role', 'status');
     toastEl.innerHTML = `
-      <div class="d-flex">
-        <div class="toast-body">${escapeHtml(message)}</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px] ${iconColor}" aria-hidden="true">${iconName}</span>
+        <span>${escapeHtml(message)}</span>
       </div>
+      <button type="button" class="opacity-60 hover:opacity-100" aria-label="Close">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>
     `;
+    toastEl.querySelector('button').addEventListener('click', () => toastEl.remove());
     container.appendChild(toastEl);
-    const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
-    toast.show();
-    toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+    setTimeout(() => {
+      if (toastEl.parentNode) toastEl.remove();
+    }, 3200);
   }
+
+  function openModal(id) {
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+    el.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal(id) {
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el) return;
+    el.classList.add('hidden');
+    el.classList.remove('flex');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  // Lightweight compatibility shim so existing JS modules using bootstrap.Modal work seamlessly
+  class WizzyModal {
+    constructor(el) {
+      this.el = typeof el === 'string' ? document.getElementById(el) : el;
+    }
+    show() { openModal(this.el); }
+    hide() { closeModal(this.el); }
+    static getOrCreateInstance(el) { return new WizzyModal(el); }
+  }
+  window.bootstrap = window.bootstrap || { Modal: WizzyModal };
+
+  document.addEventListener('click', (e) => {
+    const openTrigger = e.target.closest('[data-bs-toggle="modal"]');
+    if (openTrigger) {
+      const targetSel = openTrigger.getAttribute('data-bs-target');
+      if (targetSel) openModal(targetSel.replace(/^#/, ''));
+    }
+    const closeTrigger = e.target.closest('[data-bs-dismiss="modal"]');
+    if (closeTrigger) {
+      const modal = closeTrigger.closest('[role="dialog"], .wizzy-modal-backdrop');
+      if (modal) closeModal(modal);
+    }
+    if (e.target.classList?.contains('wizzy-modal-backdrop')) {
+      closeModal(e.target);
+    }
+  });
+
+  function getInitials(name) {
+    if (!name) return 'W';
+    const parts = String(name).trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  /**
+   * Renders the shared Stitch collapsible sidebar & mobile slide-over drawer
+   * into #wizzy-shell-mount (or at the start of #wizzy-app-root).
+   */
+  function initAppShell(activeKey) {
+    const root = document.getElementById('wizzy-app-root');
+    if (!root) return;
+
+    const user = getStoredUser() || {};
+    const isAdmin = user.role === 'admin';
+    const initials = getInitials(user.name);
+    const displayName = escapeHtml(user.name || 'Workspace User');
+    const displayRole = isAdmin ? 'Admin' : 'Standard';
+
+    const navItems = [
+      { key: 'dashboard', href: 'dashboard.html', icon: 'space_dashboard', label: 'Dashboard' },
+      { key: 'chat', href: 'chat.html', icon: 'chat_bubble_outline', label: 'AI Chat' },
+      { key: 'content', href: 'workspace.html', icon: 'edit_note', label: 'Content Studio' },
+      { key: 'image', href: 'image-studio.html', icon: 'image', label: 'Image Studio' },
+      { key: 'tools', href: 'tools.html', icon: 'apps', label: 'Explore Tools' },
+      { key: 'history', href: 'history.html', icon: 'history', label: 'History' },
+      { key: 'settings', href: 'profile.html', icon: 'settings', label: 'Settings' },
+    ];
+    if (isAdmin) {
+      navItems.push({ key: 'admin', href: 'admin.html', icon: 'admin_panel_settings', label: 'Admin' });
+    }
+
+    const renderNavLinks = (isMobile = false) =>
+      navItems
+        .map((item) => {
+          const active = item.key === activeKey;
+          const base = active
+            ? 'bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary font-medium'
+            : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-light-on-surface dark:hover:text-dark-on-surface';
+          const fillStyle = active ? 'style="font-variation-settings: \'FILL\' 1;"' : '';
+          const labelAttr = isMobile ? '' : 'data-sidebar-label';
+          return `
+            <a href="${item.href}" ${active ? 'aria-current="page"' : ''} class="flex items-center gap-3 px-3 py-2 rounded border text-label-lg transition-colors duration-state-change ${base}">
+              <span class="material-symbols-outlined text-[18px] shrink-0" ${fillStyle} aria-hidden="true">${item.icon}</span>
+              <span ${labelAttr} class="whitespace-nowrap">${item.label}</span>
+            </a>
+          `;
+        })
+        .join('');
+
+    const shellHtml = `
+      <!-- Mobile Top Bar -->
+      <header class="lg:hidden sticky top-0 z-30 h-14 safe-px border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button id="mobile-drawer-open" type="button" aria-label="Open navigation" class="inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <a href="dashboard.html" class="flex items-center gap-2">
+            <img src="assets/logo-mark.png" alt="Wizzy AI" class="wizzy-brand-mark" />
+            <span class="wizzy-wordmark">Wizzy <span class="wizzy-wordmark-ai">AI</span></span>
+          </a>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" data-theme-toggle aria-label="Toggle dark mode" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span data-theme-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <a href="profile.html" class="w-8 h-8 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-label-md text-light-primary dark:text-dark-primary font-medium" title="${displayName}">${initials}</a>
+        </div>
+      </header>
+
+      <!-- Mobile Slide-Over Drawer -->
+      <div id="mobile-drawer" class="hidden fixed inset-0 z-40 lg:hidden">
+        <div id="mobile-drawer-backdrop" class="fixed inset-0 bg-black/30"></div>
+        <aside class="relative w-64 min-h-screen bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between p-4 z-10">
+          <div>
+            <div class="flex items-center justify-between pb-4 mb-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <a href="dashboard.html" class="flex items-center gap-2">
+                <img src="assets/logo-mark.png" alt="Wizzy AI" class="wizzy-brand-mark" />
+                <span class="wizzy-wordmark">Wizzy <span class="wizzy-wordmark-ai">AI</span></span>
+              </a>
+              <button id="mobile-drawer-close" type="button" aria-label="Close navigation" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <nav class="flex flex-col gap-1">${renderNavLinks(true)}</nav>
+          </div>
+          <div class="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-label-md text-light-on-surface dark:text-dark-on-surface truncate">${displayName}</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${displayRole}</p>
+            </div>
+            <button type="button" data-logout-btn aria-label="Log out" class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error">
+              Logout
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Desktop Collapsible Left Sidebar -->
+      <aside id="app-sidebar" class="hidden lg:flex flex-col w-60 shrink-0 border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest lg:sticky lg:top-0 lg:h-screen justify-between transition-all duration-surface-enter">
+        <div>
+          <div class="h-14 px-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-2">
+            <a href="dashboard.html" class="flex items-center gap-2.5 overflow-hidden">
+              <img src="assets/logo-mark.png" alt="Wizzy AI" class="wizzy-brand-mark" />
+              <span data-sidebar-label class="wizzy-wordmark whitespace-nowrap">Wizzy <span class="wizzy-wordmark-ai">AI</span></span>
+            </a>
+            <button id="sidebar-collapse-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_left</span>
+            </button>
+          </div>
+          <nav aria-label="Workspace navigation" class="p-3 flex flex-col gap-1">${renderNavLinks(false)}</nav>
+        </div>
+
+        <div class="p-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3">
+          <div data-sidebar-label class="p-3 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="flex items-center justify-between text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">
+              <span>Daily Quota</span>
+              <span id="sidebarQuotaText" class="font-mono text-mono-sm tabular-nums">— / —</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+              <div id="sidebarQuotaBar" class="h-full w-0 bg-light-primary dark:bg-dark-primary rounded-full transition-all duration-surface-enter"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-1">
+            <a href="profile.html" class="flex items-center gap-2.5 overflow-hidden min-w-0">
+              <span class="w-8 h-8 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-label-md text-light-primary dark:text-dark-primary font-medium shrink-0">${initials}</span>
+              <div data-sidebar-label class="min-w-0">
+                <p class="text-label-md text-light-on-surface dark:text-dark-on-surface truncate">${displayName}</p>
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${displayRole}</p>
+              </div>
+            </a>
+            <div data-sidebar-label class="flex items-center gap-1 shrink-0">
+              <button type="button" data-theme-toggle aria-label="Toggle dark mode" class="w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-light-on-surface dark:hover:text-dark-on-surface">
+                <span data-theme-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+              </button>
+              <button type="button" data-logout-btn aria-label="Log out" title="Log out" class="w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-light-error dark:hover:text-dark-error">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    `;
+
+    root.insertAdjacentHTML('afterbegin', shellHtml);
+
+    // Append clean workspace footer to <main>
+    const mainEl = root.querySelector('main');
+    if (mainEl && !mainEl.querySelector('.wizzy-app-footer')) {
+      mainEl.classList.add('flex', 'flex-col');
+      mainEl.insertAdjacentHTML(
+        'beforeend',
+        `
+          <footer class="wizzy-app-footer mt-auto pt-8">
+            <div class="max-w-[1320px] mx-auto pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col sm:flex-row items-center justify-between gap-2 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div class="flex items-center gap-2">
+                <img src="assets/logo-mark.png" alt="Wizzy AI" class="h-4 w-auto" />
+                <span>Wizzy AI · Full-Stack Generative AI Platform</span>
+              </div>
+              <div class="flex items-center gap-4">
+                <a href="tools.html" class="hover:text-light-on-surface dark:hover:text-dark-on-surface">Explore Tools</a>
+                <a href="history.html" class="hover:text-light-on-surface dark:hover:text-dark-on-surface">History</a>
+                <a href="profile.html" class="hover:text-light-on-surface dark:hover:text-dark-on-surface">Settings</a>
+              </div>
+            </div>
+          </footer>
+        `
+      );
+    }
+
+    // Wire theme toggles & logout buttons inside shell
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+    root.querySelectorAll('[data-logout-btn]').forEach((btn) => btn.addEventListener('click', logout));
+
+    // Mobile drawer
+    const drawer = document.getElementById('mobile-drawer');
+    document.getElementById('mobile-drawer-open')?.addEventListener('click', () => drawer?.classList.remove('hidden'));
+    document.getElementById('mobile-drawer-close')?.addEventListener('click', () => drawer?.classList.add('hidden'));
+    document.getElementById('mobile-drawer-backdrop')?.addEventListener('click', () => drawer?.classList.add('hidden'));
+
+    // Desktop sidebar collapse
+    const sidebar = document.getElementById('app-sidebar');
+    const collapseBtn = document.getElementById('sidebar-collapse-btn');
+    const setCollapsed = (collapsed) => {
+      if (!sidebar) return;
+      sidebar.classList.toggle('w-60', !collapsed);
+      sidebar.classList.toggle('w-16', collapsed);
+      sidebar.querySelectorAll('[data-sidebar-label]').forEach((el) => {
+        el.classList.toggle('hidden', collapsed);
+      });
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+    };
+    if (localStorage.getItem(SIDEBAR_KEY) === '1') setCollapsed(true);
+    collapseBtn?.addEventListener('click', () => {
+      setCollapsed(!sidebar.classList.contains('w-16'));
+    });
+
+    // Live Daily Quota in sidebar
+    if (getToken()) {
+      apiFetch('/ai/quota')
+        .then((q) => {
+          const textEl = document.getElementById('sidebarQuotaText');
+          const barEl = document.getElementById('sidebarQuotaBar');
+          if (textEl) textEl.textContent = `${q.usedToday} / ${q.dailyLimit}`;
+          if (barEl) {
+            const pct = q.dailyLimit > 0 ? Math.min(100, Math.round((q.usedToday / q.dailyLimit) * 100)) : 0;
+            barEl.style.width = `${pct}%`;
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+    // Global theme toggle delegation
+    document.addEventListener('click', (e) => {
+      const toggleBtn = e.target.closest('[data-theme-toggle]');
+      if (toggleBtn) {
+        const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+        applyTheme(next);
+      }
+    });
+  });
+
+  // Delegated click handler for per-code-block Copy buttons
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.copy-code-block-btn');
+    if (!btn) return;
+    const wrapper = btn.closest('.wizzy-code-wrapper');
+    const codeEl = wrapper?.querySelector('code');
+    if (!codeEl) return;
+    try {
+      await navigator.clipboard.writeText(codeEl.textContent || '');
+      const prevHtml = btn.innerHTML;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>Copied';
+      showToast('Code copied to clipboard!');
+      setTimeout(() => {
+        btn.innerHTML = prevHtml;
+      }, 1500);
+    } catch {
+      showToast('Could not access clipboard.', 'warning');
+    }
+  });
 
   window.Wizzy = {
     API_BASE_URL,
@@ -341,11 +604,9 @@
     showAlert,
     clearAlert,
     showToast,
+    openModal,
+    closeModal,
+    applyTheme,
+    initAppShell,
   };
-
-  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    });
-  }
 })(window);

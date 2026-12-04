@@ -86,35 +86,36 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (items.length === 0) {
       container.innerHTML = `
-        <div class="text-center py-4 text-secondary">
-          <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
-          No AI activity yet. <a href="workspace.html" class="text-info">Try your first prompt!</a>
+        <div class="text-center py-6 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-[28px] block mb-1 opacity-60" aria-hidden="true">inbox</span>
+          <p class="mb-3">No AI activity yet. Start your first session in Content Studio.</p>
+          <a href="workspace.html" class="inline-flex items-center px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Open Content Studio</a>
         </div>
       `;
       return;
     }
 
     container.innerHTML = `
-      <div class="table-responsive">
-        <table class="table table-dark-custom align-middle mb-0">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
           <thead>
-            <tr>
-              <th>Feature</th>
-              <th>Input Preview</th>
-              <th>Date</th>
-              <th class="text-end">Action</th>
+            <tr class="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <th class="py-2 pr-3 font-medium">Tool</th>
+              <th class="py-2 pr-3 font-medium">Prompt</th>
+              <th class="py-2 pr-3 font-medium">Created</th>
+              <th class="py-2 text-right font-medium">Action</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
             ${items
               .map(
                 (item) => `
               <tr>
-                <td><span class="badge badge-feature">${escapeHtml(item.feature)}</span></td>
-                <td class="text-secondary text-truncate" style="max-width: 320px;">${escapeHtml(item.userInput)}</td>
-                <td class="small text-secondary text-nowrap">${formatDate(item.createdAt)}</td>
-                <td class="text-end">
-                  <a href="history.html" class="btn btn-outline-wizzy btn-sm">View</a>
+                <td class="py-2.5 pr-3 whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface">${escapeHtml(item.feature)}</span></td>
+                <td class="py-2.5 pr-3 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs truncate">${escapeHtml(item.userInput)}</td>
+                <td class="py-2.5 pr-3 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap tabular-nums">${formatDate(item.createdAt)}</td>
+                <td class="py-2.5 text-right">
+                  <a href="history.html" class="inline-flex items-center px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">View</a>
                 </td>
               </tr>
             `
@@ -125,7 +126,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       </div>
     `;
   } catch (err) {
-    container.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(err.message)}</div>`;
+    container.innerHTML = `<div class="text-light-error dark:text-dark-error text-body-sm">${escapeHtml(err.message)}</div>`;
   }
 
   function renderWelcome(user) {
@@ -159,10 +160,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           const heightPx = day.count === 0 ? 5 : Math.max(12, Math.round((pct / 100) * 48));
           const showLabel = !compact || idx === 0 || idx === stats.dailyActivity.length - 1 || idx % 5 === 0;
           return `
-            <div class="d-flex flex-column align-items-center flex-grow-1" style="min-width: ${compact ? '18px' : '32px'};" title="${escapeHtml(day.date)}: ${day.count}">
-              <span class="small text-secondary mb-1" style="font-size: 0.7rem;">${day.count > 0 || !compact ? day.count : ''}</span>
-              <div style="width: 100%; max-width: ${compact ? '14px' : '34px'}; height: ${heightPx}px; border-radius: 6px; background: var(--wizzy-gradient); opacity: ${day.count === 0 ? 0.25 : 0.95};"></div>
-              <span class="small text-secondary mt-1 text-nowrap" style="font-size: 0.68rem;">${showLabel ? escapeHtml(day.label) : '&nbsp;'}</span>
+            <div class="flex flex-col items-center flex-1" style="min-width: ${compact ? '18px' : '32px'};" title="${escapeHtml(day.date)}: ${day.count}">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1 tabular-nums">${day.count > 0 || !compact ? day.count : ''}</span>
+              <div class="w-full rounded-sm bg-light-primary dark:bg-dark-primary" style="max-width: ${compact ? '14px' : '32px'}; height: ${heightPx}px; opacity: ${day.count === 0 ? 0.2 : 0.9};"></div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 whitespace-nowrap">${showLabel ? escapeHtml(day.label) : '&nbsp;'}</span>
             </div>
           `;
         })
@@ -171,20 +172,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (breakdownEl && Array.isArray(stats.featureBreakdown)) {
       if (stats.featureBreakdown.length === 0) {
-        breakdownEl.innerHTML = '<span class="text-secondary">No usage data yet.</span>';
+        breakdownEl.innerHTML = '<span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">No usage data yet.</span>';
       } else {
         const total = Math.max(1, stats.totalGenerations);
-        breakdownEl.innerHTML = `<div class="row row-cols-1 row-cols-sm-2 g-2">${stats.featureBreakdown
+        breakdownEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${stats.featureBreakdown
           .map((item) => {
             const pct = stats.totalGenerations > 0 ? Math.round((item.count / total) * 100) : 0;
             return `
-              <div class="col">
-                <div class="d-flex justify-content-between small mb-1">
-                  <span class="${item.count > 0 ? 'text-light' : 'text-secondary'} text-truncate me-2">${escapeHtml(item.feature)}</span>
-                  <span class="text-secondary text-nowrap">${item.count} (${pct}%)</span>
+              <div>
+                <div class="flex justify-between text-body-sm mb-1">
+                  <span class="${item.count > 0 ? 'text-light-on-surface dark:text-dark-on-surface font-medium' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'} truncate mr-2">${escapeHtml(item.feature)}</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap tabular-nums">${item.count} (${pct}%)</span>
                 </div>
-                <div class="progress" style="height: 5px; background: rgba(148,163,184,0.14);">
-                  <div class="progress-bar" style="width: ${pct}%; background: var(--wizzy-gradient);"></div>
+                <div class="h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-light-primary dark:bg-dark-primary" style="width: ${pct}%;"></div>
                 </div>
               </div>
             `;

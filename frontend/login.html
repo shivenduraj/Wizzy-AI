@@ -1,62 +1,70 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login – Wizzy AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link href="css/style.css" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Login — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <script src="js/config.js?v=20261204name"></script>
 </head>
-<body>
-  <nav class="navbar wizzy-navbar">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
-        <span class="brand-icon"><i class="bi bi-stars"></i></span>
-        <span class="brand-logo">Wizzy AI</span>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased min-h-screen flex flex-col">
+  <header class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest safe-px">
+    <div class="max-w-[1320px] mx-auto px-2 sm:px-6 h-16 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <img src="assets/logo-mark.png" alt="Wizzy AI" class="wizzy-brand-mark" />
+        <span class="wizzy-wordmark">Wizzy <span class="wizzy-wordmark-ai">AI</span></span>
       </a>
-      <a href="register.html" class="btn btn-wizzy btn-sm px-3">Register</a>
+      <div class="flex items-center gap-2">
+        <button type="button" data-theme-toggle aria-label="Toggle dark mode" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+          <span data-theme-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+        </button>
+        <a href="register.html" class="px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+          Register
+        </a>
+      </div>
     </div>
-  </nav>
+  </header>
 
-  <main class="auth-wrapper">
-    <div class="wizzy-card auth-card p-4 p-md-5">
-      <div class="text-center mb-4">
-        <h2 class="fw-bold mb-1">Welcome Back</h2>
-        <p class="text-secondary small mb-0">Sign in to access your AI workspace</p>
+  <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-6 sm:p-8">
+      <div class="mb-6">
+        <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">Workspace Access</span>
+        <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-1">Sign in to Wizzy AI</h1>
+        <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">Enter your credentials to access your AI studios and history.</p>
       </div>
 
-      <div id="loginAlert"></div>
+      <div id="loginAlert" class="mb-4"></div>
 
-      <form id="loginForm" novalidate>
-        <div class="mb-3">
-          <label for="email" class="form-label">Email Address</label>
-          <input type="email" class="form-control" id="email" placeholder="alex@example.com" required />
+      <form id="loginForm" class="space-y-4" novalidate>
+        <div>
+          <label for="email" class="block text-label-md text-light-on-surface dark:text-dark-on-surface mb-1.5">Email address</label>
+          <input type="email" id="email" required placeholder="you@example.com" class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
         </div>
-        <div class="mb-4">
-          <div class="d-flex justify-content-between align-items-center">
-            <label for="password" class="form-label mb-1">Password</label>
-            <a href="reset-password.html" class="small text-info">Forgot password?</a>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="password" class="block text-label-md text-light-on-surface dark:text-dark-on-surface">Password</label>
+            <a href="reset-password.html" class="text-label-md text-light-primary dark:text-dark-primary hover:underline">Forgot password?</a>
           </div>
-          <input type="password" class="form-control" id="password" placeholder="Enter your password" required />
+          <input type="password" id="password" required placeholder="Enter your password" class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
         </div>
-        <button type="submit" class="btn btn-wizzy w-100 py-2" id="loginBtn">
-          <span class="btn-text">Sign In</span>
+        <button type="submit" id="loginBtn" class="w-full min-h-[44px] px-4 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-label-lg transition-colors duration-state-change">
+          Sign In
         </button>
       </form>
 
-      <p class="text-center text-secondary small mt-4 mb-0">
-        Don't have an account? <a href="register.html" class="text-info fw-semibold">Create one</a>
-        &bull; <a href="reset-password.html" class="text-info fw-semibold">Reset Password</a>
+      <p class="text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-6 pt-5 border-t border-light-outline-variant dark:border-dark-outline-variant">
+        Don't have an account? <a href="register.html" class="text-light-primary dark:text-dark-primary font-medium hover:underline">Create one</a>
       </p>
     </div>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261201ad"></script>
-  <script src="js/auth.js?v=20261201ad"></script>
+  <script src="js/auth.js?v=20261204stitch"></script>
 </body>
 </html>

@@ -1,193 +1,173 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#6366f1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <title>Profile – Wizzy AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link href="css/style.css?v=20261201m" rel="stylesheet" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Settings — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <script src="js/config.js?v=20261204name"></script>
 </head>
-<body>
-  <nav class="navbar navbar-expand-lg wizzy-navbar sticky-top">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="dashboard.html">
-        <span class="brand-icon"><i class="bi bi-stars"></i></span>
-        <span class="brand-logo">Wizzy AI</span>
-      </a>
-      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#appNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="appNav">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
-          <li class="nav-item"><a class="nav-link" href="dashboard.html"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="workspace.html"><i class="bi bi-cpu me-1"></i>AI Workspace</a></li>
-          <li class="nav-item"><a class="nav-link" href="history.html"><i class="bi bi-clock-history me-1"></i>History</a></li>
-          <li class="nav-item"><a class="nav-link active" href="profile.html"><i class="bi bi-person-circle me-1"></i>Profile</a></li>
-        </ul>
-        <button class="btn btn-outline-danger btn-sm" id="logoutBtn">
-          <i class="bi bi-box-arrow-right me-1"></i>Logout
-        </button>
-      </div>
-    </div>
-  </nav>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 cq-workspace safe-pb">
+      <div class="max-w-[900px] mx-auto space-y-6">
 
-  <main class="container py-4 py-md-5">
-    <div class="row justify-content-center">
-      <div class="col-lg-7">
-        <div class="wizzy-card p-4 p-md-5">
-          <div class="d-flex align-items-center gap-3 mb-4">
-            <div class="feature-icon" style="width: 60px; height: 60px; font-size: 1.75rem;">
-              <i class="bi bi-person"></i>
-            </div>
-            <div>
-              <h3 class="fw-bold mb-0" id="profileDisplayName">Loading...</h3>
-              <p class="text-secondary small mb-0" id="profileMemberSince"></p>
-            </div>
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">Account &amp; Preferences</span>
+            <h1 id="profileDisplayName" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-1">Settings</h1>
+            <p id="profileMemberSince" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-theme-toggle class="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-label-md">
+              <span data-theme-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+              <span>Toggle Theme</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Profile & AI Persona -->
+        <section class="p-5 sm:p-6 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-4">
+          <div>
+            <h2 class="font-headline text-headline-sm">Profile &amp; Default AI Persona</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Manage your account details and system instructions applied across AI studios.</p>
           </div>
 
           <div id="profileAlert"></div>
 
-          <form id="profileForm" novalidate>
-            <div class="mb-3">
-              <label for="profileName" class="form-label">Full Name</label>
-              <input type="text" class="form-control" id="profileName" required minlength="2" maxlength="80" />
+          <form id="profileForm" class="space-y-4" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="profileName" class="block text-label-md mb-1.5">Full name</label>
+                <input type="text" id="profileName" required minlength="2" maxlength="80" class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md" />
+              </div>
+              <div>
+                <label for="profileEmail" class="block text-label-md mb-1.5">Email address</label>
+                <input type="email" id="profileEmail" required class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md" />
+              </div>
             </div>
-            <div class="mb-3">
-              <label for="profileEmail" class="form-label">Email Address</label>
-              <input type="email" class="form-control" id="profileEmail" required />
-            </div>
-            <div class="mb-4">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
-                <label for="customInstructions" class="form-label mb-0">
-                  Default AI Persona / Custom Instructions <span class="text-secondary small">(optional)</span>
-                </label>
-                <div class="d-flex flex-wrap gap-1">
-                  <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 persona-chip" data-persona="">Default</button>
-                  <button type="button" class="btn btn-outline-info btn-sm py-0 px-2 persona-chip" data-persona="Be concise, direct, and use bullet points.">Concise</button>
-                  <button type="button" class="btn btn-outline-info btn-sm py-0 px-2 persona-chip" data-persona="Respond like a senior full-stack software engineer with clean runnable examples.">Senior Dev</button>
-                  <button type="button" class="btn btn-outline-info btn-sm py-0 px-2 persona-chip" data-persona="Explain concepts like a friendly tutor with simple analogies.">Friendly Tutor</button>
+
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label for="customInstructions" class="block text-label-md">Default AI Persona / Custom Instructions <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">(optional)</span></label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm persona-chip" data-persona="">Default</button>
+                  <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm persona-chip" data-persona="Be concise, direct, and use bullet points.">Concise</button>
+                  <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm persona-chip" data-persona="Respond like a senior full-stack software engineer with clean runnable examples.">Senior Dev</button>
+                  <button type="button" class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm persona-chip" data-persona="Explain concepts like a friendly tutor with simple analogies.">Friendly Tutor</button>
                 </div>
               </div>
-              <textarea
-                id="customInstructions"
-                class="form-control"
-                rows="3"
-                maxlength="500"
-                placeholder="e.g., Always reply concisely with bullet points and practical examples..."
-              ></textarea>
-              <div class="form-text text-secondary">Automatically applied to your AI Workspace generations (max 500 chars).</div>
+              <textarea id="customInstructions" rows="3" maxlength="500" placeholder="e.g., Always reply concisely with bullet points and practical examples..." class="w-full p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md"></textarea>
+              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">Automatically prepended to your Content &amp; Code Studio generations (max 500 chars).</p>
             </div>
-            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-              <button type="submit" class="btn btn-wizzy px-4" id="saveProfileBtn">
-                <i class="bi bi-check2-circle me-1"></i>Save Changes
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button type="submit" id="saveProfileBtn" class="min-h-[44px] px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-label-lg">
+                Save Changes
               </button>
-              <button type="button" class="btn btn-outline-danger" id="profileLogoutBtn">
-                <i class="bi bi-box-arrow-right me-1"></i>Log Out
+              <button type="button" id="profileLogoutBtn" class="min-h-[44px] px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error text-label-lg">
+                Log Out
               </button>
             </div>
           </form>
-        </div>
+        </section>
 
-        <!-- Change Password Card -->
-        <div class="wizzy-card p-4 p-md-5 mt-4">
-          <h4 class="fw-bold mb-1">Change Password</h4>
-          <p class="text-secondary small mb-4">Update your account password securely.</p>
-
+        <!-- Change Password -->
+        <section class="p-5 sm:p-6 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-4">
+          <div>
+            <h2 class="font-headline text-headline-sm">Change Password</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Update your account password securely.</p>
+          </div>
           <div id="passwordAlert"></div>
-
-          <form id="passwordForm" novalidate>
-            <div class="mb-3">
-              <label for="currentPassword" class="form-label">Current Password</label>
-              <input type="password" class="form-control" id="currentPassword" required />
+          <form id="passwordForm" class="space-y-3" novalidate>
+            <div>
+              <label for="currentPassword" class="block text-label-md mb-1">Current password</label>
+              <input type="password" id="currentPassword" required class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md" />
             </div>
-            <div class="mb-3">
-              <label for="newPassword" class="form-label">New Password</label>
-              <input type="password" class="form-control" id="newPassword" required minlength="6" placeholder="Minimum 6 characters" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="newPassword" class="block text-label-md mb-1">New password</label>
+                <input type="password" id="newPassword" required minlength="6" placeholder="Minimum 6 characters" class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md" />
+              </div>
+              <div>
+                <label for="confirmNewPassword" class="block text-label-md mb-1">Confirm new password</label>
+                <input type="password" id="confirmNewPassword" required minlength="6" class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md" />
+              </div>
             </div>
-            <div class="mb-4">
-              <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
-              <input type="password" class="form-control" id="confirmNewPassword" required minlength="6" />
-            </div>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <button type="submit" class="btn btn-outline-wizzy px-4" id="changePasswordBtn">
-                <i class="bi bi-shield-lock me-1"></i>Update Password
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button type="submit" id="changePasswordBtn" class="min-h-[44px] px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                Update Password
               </button>
-              <a href="reset-password.html" class="small text-info">
-                <i class="bi bi-key me-1"></i>Forgot current password? Reset Password &rarr;
-              </a>
+              <a href="reset-password.html" class="text-label-md text-light-primary dark:text-dark-primary hover:underline">Forgot current password? Reset &rarr;</a>
             </div>
           </form>
-        </div>
+        </section>
 
         <!-- Active Sessions & Login Activity -->
-        <div class="wizzy-card p-4 p-md-5 mt-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <section class="p-5 sm:p-6 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="fw-bold mb-1">Active Sessions &amp; Login Activity</h4>
-              <p class="text-secondary small mb-0">Recent sign-ins to your account.</p>
+              <h2 class="font-headline text-headline-sm">Active Sessions &amp; Login Activity</h2>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Recent sign-ins to your account. Revoke all sessions if needed.</p>
             </div>
-            <button type="button" class="btn btn-outline-warning btn-sm" id="logoutAllBtn">
-              <i class="bi bi-shield-exclamation me-1"></i>Log Out All Devices
+            <button type="button" id="logoutAllBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-error dark:text-dark-error">
+              Log Out All Devices
             </button>
           </div>
-          <div id="sessionsList" class="small text-secondary">Loading login activity...</div>
-        </div>
+          <div id="sessionsAlert"></div>
+          <div id="loginHistoryList" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading recent sign-ins...</div>
+        </section>
 
-        <!-- Danger Zone: Delete Account -->
-        <div class="wizzy-card p-4 p-md-5 mt-4 border-danger-subtle">
-          <h4 class="fw-bold text-danger mb-1">Danger Zone</h4>
-          <p class="text-secondary small mb-3">
-            Permanently delete your account, all AI activity history, and all saved custom presets. This action cannot be undone.
-          </p>
-          <button type="button" class="btn btn-outline-danger" id="openDeleteAccountBtn">
-            <i class="bi bi-trash me-1"></i>Delete Account
+        <!-- Danger Zone -->
+        <section class="p-5 sm:p-6 rounded-lg border border-light-error/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-error dark:text-dark-error">Danger Zone</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Permanently delete your account, AI history, and saved presets.</p>
+          </div>
+          <button type="button" id="openDeleteAccountBtn" data-bs-toggle="modal" data-bs-target="#deleteAccountModal" class="px-3.5 py-2 rounded border border-light-error/50 text-light-error dark:text-dark-error text-label-md hover:bg-light-error-container dark:hover:bg-dark-error-container">
+            Delete Account
           </button>
-        </div>
-      </div>
-    </div>
-  </main>
+        </section>
 
-  <!-- Delete Account Confirmation Modal -->
-  <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content wizzy-modal">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold text-danger mb-0">Confirm Account Deletion</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <form id="deleteAccountForm">
-          <div class="modal-body">
-            <p class="small text-secondary">
-              Enter your current password to permanently delete your Wizzy AI account and all associated data.
-            </p>
-            <div id="deleteAccountAlert"></div>
-            <label for="deleteConfirmPassword" class="form-label small">Current Password</label>
-            <input type="password" id="deleteConfirmPassword" class="form-control" required placeholder="Enter your password" />
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-danger btn-sm" id="confirmDeleteAccountBtn">
-              Permanently Delete
-            </button>
-          </div>
-        </form>
       </div>
+    </main>
+  </div>
+
+  <!-- Delete Account Modal -->
+  <div id="deleteAccountModal" tabindex="-1" aria-hidden="true" role="dialog" class="wizzy-modal-backdrop hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 shadow-lg">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <h3 class="font-headline text-headline-sm text-light-error dark:text-dark-error">Confirm Account Deletion</h3>
+        <button type="button" data-bs-dismiss="modal" aria-label="Close" class="p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">&times;</button>
+      </div>
+      <form id="deleteAccountForm" class="space-y-4">
+        <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">This action cannot be undone. Enter your password to permanently delete your account.</p>
+        <div id="deleteAccountAlert"></div>
+        <div>
+          <label for="deleteAccountPassword" class="block text-label-md mb-1">Password</label>
+          <input type="password" id="deleteAccountPassword" required class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-bs-dismiss="modal" class="px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Cancel</button>
+          <button type="submit" id="confirmDeleteAccountBtn" class="px-4 py-2 rounded bg-light-error text-white text-label-md">Permanently Delete</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <footer class="wizzy-footer">
-    <div class="container text-center">Wizzy AI &bull; Intelligent Full Stack Web Application</div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261203persona"></script>
-  <script src="js/profile.js?v=20261203persona"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Wizzy?.initAppShell('settings');
+    });
+  </script>
+  <script src="js/profile.js?v=20261204stitch"></script>
 </body>
 </html>

@@ -1,104 +1,79 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shared AI Result – Wizzy AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <link href="css/style.css?v=20261202share" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Shared Generation — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <script src="js/config.js?v=20261204name"></script>
 </head>
-<body>
-  <nav class="navbar wizzy-navbar">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
-        <span class="brand-icon"><i class="bi bi-stars"></i></span>
-        <span class="brand-logo">Wizzy AI</span>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased min-h-screen flex flex-col">
+  <header class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest safe-px">
+    <div class="max-w-[1000px] mx-auto px-2 sm:px-6 h-16 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <img src="assets/logo-mark.png" alt="Wizzy AI" class="wizzy-brand-mark" />
+        <span class="wizzy-wordmark">Wizzy <span class="wizzy-wordmark-ai">AI</span></span>
       </a>
-      <div class="d-flex gap-2" id="navAuthActions">
-        <a href="register.html" class="btn btn-wizzy btn-sm px-3">Try Wizzy AI</a>
+      <div class="flex items-center gap-2">
+        <button type="button" data-theme-toggle aria-label="Toggle dark mode" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span data-theme-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+        </button>
+        <a href="workspace.html" class="px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Open Studio</a>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <main class="container py-4 py-md-5">
-    <div class="row justify-content-center">
-      <div class="col-lg-9">
-        <div id="shareAlert"></div>
-        <div class="wizzy-card p-4 p-md-5" id="shareCard">
-          <div class="text-center py-4 text-secondary" id="shareLoading">
-            <div class="spinner-border spinner-border-sm me-2"></div>Loading shared AI result...
-          </div>
-          <div id="shareContent" class="d-none">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <div>
-                <span class="badge badge-feature mb-1" id="shareFeature"></span>
-                <div class="small text-secondary" id="shareDate"></div>
-              </div>
-              <button type="button" id="shareCopyBtn" class="btn btn-outline-wizzy btn-sm">
-                <i class="bi bi-clipboard me-1"></i>Copy Response
-              </button>
-            </div>
-            <h6 class="text-secondary text-uppercase small fw-bold">Prompt</h6>
-            <div class="ai-output-box mb-4" style="min-height: 70px;" id="shareInput"></div>
-            <h6 class="text-secondary text-uppercase small fw-bold">AI Response</h6>
-            <div class="ai-output-box" id="shareOutput"></div>
-          </div>
+  <main class="flex-1 max-w-[1000px] w-full mx-auto p-4 sm:p-6 lg:p-8">
+    <div id="shareAlert" class="mb-4"></div>
+    <div id="shareCard" class="p-5 sm:p-6 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div>
+          <span id="shareFeature" class="inline-block px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-label-sm mb-1">Shared Output</span>
+          <h1 class="font-headline text-headline-md">Shared Wizzy AI Generation</h1>
+          <p id="shareMeta" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5"></p>
         </div>
+        <button type="button" id="copyShareResponseBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Copy Response</button>
+      </div>
+      <div>
+        <h2 class="font-mono text-mono-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">Prompt</h2>
+        <div id="sharePrompt" class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm">Loading...</div>
+      </div>
+      <div>
+        <h2 class="font-mono text-mono-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">AI Response</h2>
+        <div id="shareResponse" class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md">Loading...</div>
       </div>
     </div>
   </main>
 
-  <footer class="wizzy-footer">
-    <div class="container text-center">Wizzy AI &bull; Shared Read-Only AI Result</div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261202share"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
-      const { API_BASE_URL, renderMarkdown, formatDate, showAlert, showToast } = window.Wizzy;
+      const { API_BASE_URL, renderMarkdown, escapeHtml, formatDate, showAlert, showToast } = window.Wizzy;
       const params = new URLSearchParams(window.location.search);
-      const shareId = params.get('id');
-
-      const loadingEl = document.getElementById('shareLoading');
-      const contentEl = document.getElementById('shareContent');
-
-      if (!shareId) {
-        loadingEl.classList.add('d-none');
-        return showAlert('shareAlert', 'Missing share link ID.');
+      const id = params.get('id');
+      if (!id) {
+        return showAlert('shareAlert', 'Missing share ID in URL.');
       }
-
       try {
-        const res = await fetch(`${API_BASE_URL}/history/shared/${encodeURIComponent(shareId)}`);
+        const res = await fetch(`${API_BASE_URL}/history/shared/${encodeURIComponent(id)}`);
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.message || 'Shared record not found.');
-        }
-
-        const rec = data.record;
-        document.getElementById('shareFeature').textContent = rec.feature;
-        document.getElementById('shareDate').textContent = formatDate(rec.createdAt);
-        document.getElementById('shareInput').textContent = rec.userInput;
-        document.getElementById('shareOutput').innerHTML = renderMarkdown(rec.aiResponse);
-
-        loadingEl.classList.add('d-none');
-        contentEl.classList.remove('d-none');
-
-        document.getElementById('shareCopyBtn').addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(rec.aiResponse);
-            showToast('Copied response to clipboard!');
-          } catch {
-            showToast('Could not copy text.', 'warning');
-          }
+        if (!res.ok) throw new Error(data.message || 'Shared generation not found.');
+        const item = data.item;
+        document.getElementById('shareFeature').textContent = item.feature;
+        document.getElementById('shareMeta').textContent = `${item.authorName || 'Wizzy User'} · ${formatDate(item.createdAt)}`;
+        document.getElementById('sharePrompt').textContent = item.userInput;
+        document.getElementById('shareResponse').innerHTML = renderMarkdown(item.aiResponse);
+        document.getElementById('copyShareResponseBtn')?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(item.aiResponse || '');
+          showToast('Copied response to clipboard!');
         });
       } catch (err) {
-        loadingEl.classList.add('d-none');
-        showAlert('shareAlert', err.message || 'Could not load shared result.');
+        showAlert('shareAlert', err.message || 'Failed to load shared item.');
       }
     });
   </script>

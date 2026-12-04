@@ -212,8 +212,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const builtInHtml = presets
       .map(
         (preset, idx) => `
-      <button type="button" class="btn btn-outline-wizzy btn-sm preset-chip" data-idx="${idx}">
-        <i class="bi bi-lightning-charge me-1"></i>${escapeHtml(preset.label)}
+      <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors preset-chip" data-idx="${idx}">
+        <span class="material-symbols-outlined text-[14px] text-light-primary dark:text-dark-primary" aria-hidden="true">bolt</span>${escapeHtml(preset.label)}
       </button>
     `
       )
@@ -222,11 +222,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const customHtml = userForFeature
       .map(
         (preset) => `
-      <div class="btn-group btn-group-sm" role="group">
-        <button type="button" class="btn btn-outline-success custom-preset-chip" data-id="${preset._id}">
-          <i class="bi bi-bookmark-fill me-1"></i>${escapeHtml(preset.label)}
+      <div class="inline-flex items-center rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
+        <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-label-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary custom-preset-chip" data-id="${preset._id}">
+          <span class="material-symbols-outlined text-[14px] text-success" aria-hidden="true">bookmark</span>${escapeHtml(preset.label)}
         </button>
-        <button type="button" class="btn btn-outline-danger delete-preset-chip" data-id="${preset._id}" title="Delete preset">&times;</button>
+        <button type="button" class="px-1.5 py-1 text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error border-l border-light-outline-variant dark:border-dark-outline-variant delete-preset-chip" data-id="${preset._id}" title="Delete preset">&times;</button>
       </div>
     `
       )
@@ -334,13 +334,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const bubbles = chatMessages.map((m) =>
       m.role === 'user'
-        ? `<div class="d-flex justify-content-end mb-3"><div class="px-3 py-2 rounded-3 bg-primary text-white small" style="max-width: 85%;">${escapeHtml(m.text)}</div></div>`
-        : `<div class="d-flex justify-content-start mb-3"><div class="px-3 py-2 rounded-3 border border-secondary-subtle w-100" style="background: rgba(99,102,241,0.06);">${renderMarkdown(m.text)}</div></div>`
+        ? `<div class="flex justify-end mb-3"><div class="chat-bubble chat-bubble-user">${escapeHtml(m.text)}</div></div>`
+        : `<div class="flex justify-start mb-3"><div class="chat-bubble chat-bubble-ai w-full max-w-full">${renderMarkdown(m.text)}</div></div>`
     );
 
     if (streamingText) {
       bubbles.push(
-        `<div class="d-flex justify-content-start mb-2"><div class="px-3 py-2 rounded-3 border border-secondary-subtle w-100" style="background: rgba(99,102,241,0.06);">${renderMarkdown(streamingText)}</div></div>`
+        `<div class="flex justify-start mb-2"><div class="chat-bubble chat-bubble-ai w-full max-w-full">${renderMarkdown(streamingText)}</div></div>`
       );
     }
 
@@ -454,7 +454,8 @@ document.addEventListener('DOMContentLoaded', () => {
       selectFeature('generate');
     }
   } else {
-    selectFeature(initialFeature && FEATURES[initialFeature] ? initialFeature : 'generate');
+    const fallbackFeature = window.WIZZY_DEFAULT_FEATURE || 'generate';
+    selectFeature(initialFeature && FEATURES[initialFeature] ? initialFeature : fallbackFeature);
   }
 
   loadCustomPresets();
@@ -1167,21 +1168,19 @@ document.addEventListener('DOMContentLoaded', () => {
     templatesGrid.innerHTML = filtered
       .map(
         (t) => `
-          <div class="col-md-6">
-            <div class="wizzy-card p-3 h-100 d-flex flex-column justify-content-between">
-              <div>
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                  <h6 class="fw-semibold mb-0">${escapeHtml(t.title)}</h6>
-                  <span class="badge badge-feature">${escapeHtml(t.category)}</span>
-                </div>
-                <p class="small text-secondary mb-3">${escapeHtml(t.description)}</p>
+          <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex justify-between items-start gap-2 mb-1.5">
+                <h3 class="text-title-md text-light-on-surface dark:text-dark-on-surface">${escapeHtml(t.title)}</h3>
+                <span class="px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(t.category)}</span>
               </div>
-              <div class="d-flex justify-content-between align-items-center">
-                <span class="small text-secondary">${escapeHtml(FEATURES[t.feature]?.title || t.feature)}</span>
-                <button type="button" class="btn btn-sm btn-outline-primary use-template-btn" data-template-id="${escapeHtml(t.id)}">
-                  <i class="bi bi-lightning-charge me-1"></i>Use Template
-                </button>
-              </div>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(t.description)}</p>
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(FEATURES[t.feature]?.title || t.feature)}</span>
+              <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md use-template-btn" data-template-id="${escapeHtml(t.id)}">
+                Use template
+              </button>
             </div>
           </div>
         `

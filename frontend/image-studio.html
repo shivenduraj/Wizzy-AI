@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Image Studio — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <script src="js/config.js?v=20261204name"></script>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 cq-workspace safe-pb">
+      <div class="max-w-[1320px] mx-auto space-y-4">
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">Multimodal Vision Analysis</span>
+            <h1 id="selectedFeatureTitle" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-0.5">Vision Image Analysis</h1>
+          </div>
+          <span id="dailyQuotaBadge" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading...</span>
+        </div>
+
+        <div id="workspaceAlert"></div>
+
+        <form id="aiForm" class="grid grid-cols-1 lg:grid-cols-12 gap-4 fold-split" novalidate>
+          <!-- Image Upload & Prompt -->
+          <div class="lg:col-span-6 p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-3">
+            <div id="imageUploadContainer" class="p-4 rounded-lg border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface space-y-3">
+              <input type="file" id="imageFileInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" />
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <button type="button" id="chooseImageBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_photo_alternate</span>Choose Image
+                  </button>
+                  <span id="imageFileName" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">PNG, JPG, WEBP, or GIF (max 4MB)</span>
+                </div>
+                <button type="button" id="removeImageBtn" class="d-none px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error text-label-md">Remove</button>
+              </div>
+              <div id="imagePreviewWrap" class="d-none text-center pt-2">
+                <img id="imagePreview" alt="Uploaded preview" class="max-h-64 mx-auto rounded border border-light-outline-variant dark:border-dark-outline-variant object-contain" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <label for="userInput" id="inputLabel" class="text-title-md text-light-on-surface dark:text-dark-on-surface">What would you like to know about this image?</label>
+              <span id="charCount" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">0 / 5000</span>
+            </div>
+
+            <div id="presetChips" class="flex flex-wrap gap-1.5"></div>
+
+            <textarea id="userInput" rows="5" maxlength="5000" placeholder="Describe this image, extract all text (OCR), or review this UI screenshot..." class="w-full p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md text-light-on-surface dark:text-dark-on-surface"></textarea>
+
+            <div class="flex items-center gap-2">
+              <button type="submit" id="generateBtn" class="flex-1 min-h-[44px] px-4 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-label-lg inline-flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">image_search</span>Analyze Image
+              </button>
+              <button type="button" id="clearBtn" class="min-h-[44px] px-3 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant" title="Clear prompt">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete_outline</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Hidden compatibility containers -->
+          <div id="toneContainer" class="hidden"><select id="rewriteTone"></select></div>
+          <div id="codeLanguageContainer" class="hidden"><select id="codeLanguage"></select></div>
+          <div id="outputOptionsContainer" class="hidden"><select id="outputLanguage"><option value="Default">English</option></select><select id="outputLength"><option value="medium">Medium</option></select></div>
+
+          <!-- Analysis Output -->
+          <div class="lg:col-span-6 p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col gap-3">
+            <div class="flex items-center justify-between pb-2 border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <h2 class="text-title-md text-light-on-surface dark:text-dark-on-surface">Vision Analysis Result</h2>
+              <div class="flex items-center gap-1">
+                <button type="button" id="readAloudBtn" disabled class="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40" title="Read aloud">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
+                </button>
+                <button type="button" id="copyBtn" disabled class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">Copy</button>
+                <button type="button" id="saveBtn" disabled class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">.txt</button>
+                <button type="button" id="exportMdBtn" disabled class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">.md</button>
+              </div>
+            </div>
+
+            <div id="outputBox" class="flex-1 min-h-[320px] max-h-[540px] overflow-y-auto p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md">
+              <div class="text-center py-12 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span class="material-symbols-outlined text-[32px] block mb-2 opacity-50" aria-hidden="true">image_search</span>
+                Upload an image and click Analyze Image to see results.
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span id="saveStatusText">Image analysis results are saved to your History.</span>
+              <a href="history.html" class="text-light-primary dark:text-dark-primary hover:underline">View History &rarr;</a>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    window.WIZZY_DEFAULT_FEATURE = 'image';
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Wizzy?.initAppShell('image');
+    });
+  </script>
+  <script src="js/ai.js?v=20261204stitch"></script>
+</body>
+</html>
