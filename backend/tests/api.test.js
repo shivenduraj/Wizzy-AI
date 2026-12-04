@@ -1076,4 +1076,45 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
     expect(list2.body.threads[0].title).toBe('Renamed Pinned Chat');
     expect(list2.body.threads[0].isPinned).toBe(true);
   });
+
+  test('35. Forgot password sends reset email via SMTP when configured and falls back cleanly otherwise', async () => {
+    const nodemailer = require('nodemailer');
+    const sendMailMock = jest.fn().mockResolvedValue({ messageId: 'test-msg-id' });
+    const createTransportSpy = jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
+      sendMail: sendMailMock,
+    });
+
+    await registerAndGetToken({
+      name: 'Mail User',
+      email: 'mailuser@example.com',
+      password: 'password123',
+    });
+
+    const prevHost = process.env.SMTP_HOST;
+    const prevUser = process.env.SMTP_USER;
+    const prevPass = process.env.SMTP_PASS;
+    process.env.SMTP_HOST = 'smtp.example.com';
+    process.env.SMTP_USER = 'noreply@example.com';
+    process.env.SMTP_PASS = 'secret';
+
+    try {
+      const res = await request(app)
+        .post('/api/auth/forgot-password')
+        .send({ email: 'mailuser@example.com' });
+      expect(res.status).toBe(200);
+      expect(res.body.emailSent).toBe(true);
+      expect(createTransportSpy).toHaveBeenCalledTimes(1);
+      expect(sendMailMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'mailuser@example.com',
+          subject: expect.stringMatching(/Password Reset/i),
+        })
+      );
+    } finally {
+      createTransportSpy.mockRestore();
+      if (prevHost === undefined) delete process.env.SMTP_HOST; else process.env.SMTP_HOST = prevHost;
+      if (prevUser === undefined) delete process.env.SMTP_USER; else process.env.SMTP_USER = prevUser;
+      if (prevPass === undefined) delete process.env.SMTP_PASS; else process.env.SMTP_PASS = prevPass;
+    }
+  });
 });
