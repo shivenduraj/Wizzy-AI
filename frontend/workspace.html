@@ -11,7 +11,7 @@
   <script src="js/tailwind-config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
-  <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
+  <link href="css/style.css?v=20261204pdf" rel="stylesheet" />
   <script src="js/config.js?v=20261204cmdk"></script>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
@@ -146,6 +146,11 @@
 
             <div id="presetChips" class="flex flex-wrap gap-1.5"></div>
 
+            <div id="uploadedDocBadge" class="d-none flex items-center justify-between gap-2 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-body-sm">
+              <span id="uploadedDocInfo" class="truncate text-light-on-surface dark:text-dark-on-surface"></span>
+              <button type="button" id="clearUploadedDocBtn" class="text-light-error dark:text-dark-error text-label-md shrink-0">Remove</button>
+            </div>
+
             <textarea id="userInput" rows="8" maxlength="5000" placeholder="Write a product launch announcement email, paste code to debug, or ask a question..." class="w-full flex-1 min-h-[180px] p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary"></textarea>
 
             <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -179,6 +184,7 @@
                 <button type="button" id="copyBtn" disabled class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">Copy</button>
                 <button type="button" id="saveBtn" disabled class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">.txt</button>
                 <button type="button" id="exportMdBtn" disabled class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">.md</button>
+                <button type="button" id="exportPdfBtn" disabled class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40" title="Print or Save as PDF">PDF</button>
               </div>
             </div>
 
@@ -201,6 +207,9 @@
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               </button>
             </div>
+
+            <!-- Draft Version Switcher -->
+            <div id="draftVersionsBar" class="d-none flex flex-wrap items-center gap-1.5"></div>
 
             <div id="outputBox" class="flex-1 min-h-[280px] max-h-[540px] overflow-y-auto p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md">
               <div class="text-center py-12 text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -288,6 +297,6 @@
     });
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="js/ai.js?v=20261204stitch"></script>
+  <script src="js/ai.js?v=20261204pdf"></script>
 </body>
 </html>

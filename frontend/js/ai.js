@@ -146,6 +146,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let isCompareMode = false;
   let variantAText = '';
   let variantBText = '';
+  let draftVersions = [];
+  let activeDraftIndex = -1;
+  let uploadedDocContext = null;
 
   const pills = document.querySelectorAll('.feature-pill');
   const titleEl = document.getElementById('selectedFeatureTitle');
@@ -165,6 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const copyBtn = document.getElementById('copyBtn');
   const saveBtn = document.getElementById('saveBtn');
   const exportMdBtn = document.getElementById('exportMdBtn');
+  const exportPdfBtn = document.getElementById('exportPdfBtn');
   const newChatBtn = document.getElementById('newChatBtn');
   const voiceInputBtn = document.getElementById('voiceInputBtn');
   const readAloudBtn = document.getElementById('readAloudBtn');
@@ -586,10 +590,59 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  const uploadedDocBadge = document.getElementById('uploadedDocBadge');
+  const uploadedDocInfo = document.getElementById('uploadedDocInfo');
+  const clearUploadedDocBtn = document.getElementById('clearUploadedDocBtn');
+
+  function clearUploadedDoc() {
+    uploadedDocContext = null;
+    if (uploadedDocBadge) uploadedDocBadge.classList.add('d-none');
+    if (uploadedDocInfo) uploadedDocInfo.textContent = '';
+  }
+
+  clearUploadedDocBtn?.addEventListener('click', clearUploadedDoc);
+
+  function chunkDocumentText(str, size = 900, overlap = 150) {
+    const chunks = [];
+    let i = 0;
+    while (i < str.length) {
+      chunks.push(str.slice(i, i + size));
+      if (i + size >= str.length) break;
+      i += size - overlap;
+    }
+    return chunks;
+  }
+
+  function buildDocAugmentedPrompt(query, docCtx) {
+    const tokens = Array.from(new Set(query.toLowerCase().split(/\W+/).filter((w) => w.length >= 3)));
+    const scored = docCtx.chunks.map((chunk, idx) => {
+      const lower = chunk.toLowerCase();
+      let score = 0;
+      for (const tok of tokens) {
+        if (lower.includes(tok)) score += 2;
+      }
+      return { idx, chunk, score };
+    });
+    scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+    const maxExcerptBudget = Math.max(1200, 4700 - query.length - docCtx.name.length);
+    const chosen = [];
+    let used = 0;
+    for (const item of scored) {
+      const block = `[Excerpt ${item.idx + 1}]\n${item.chunk}`;
+      if (used + block.length + 2 > maxExcerptBudget) continue;
+      chosen.push(block);
+      used += block.length + 2;
+      if (chosen.length >= 4) break;
+    }
+    return `Question / Task: ${query}\n\nRelevant excerpts from "${docCtx.name}":\n${chosen.join('\n\n')}`.slice(0, 5000);
+  }
+
   clearBtn.addEventListener('click', () => {
     inputEl.value = '';
     lastAppliedPresetText = '';
     if (docFileInput) docFileInput.value = '';
+    clearUploadedDoc();
     charCountEl.textContent = '0 / 5000';
     clearAlert('workspaceAlert');
   });
@@ -658,18 +711,29 @@ document.addEventListener('DOMContentLoaded', () => {
           throw new Error('No readable text found in the uploaded file.');
         }
 
-        const truncated = extracted.length > 5000;
-        const finalText = extracted.slice(0, 5000);
-        inputEl.value = currentFeature === 'ask'
-          ? `Question: Summarize the key points of this document.\n\nDocument (${file.name}):\n${finalText}`.slice(0, 5000)
-          : finalText;
-        lastAppliedPresetText = '';
-        charCountEl.textContent = `${inputEl.value.length} / 5000`;
-        showToast(
-          truncated
-            ? `Loaded "${file.name}" (trimmed to 5000 chars).`
-            : `Loaded "${file.name}" (${inputEl.value.length} chars).`
-        );
+        if (extracted.length > 4500) {
+          const chunks = chunkDocumentText(extracted);
+          uploadedDocContext = { name: file.name, fullText: extracted, chunks };
+          if (uploadedDocBadge) uploadedDocBadge.classList.remove('d-none');
+          if (uploadedDocInfo) {
+            uploadedDocInfo.textContent = `Indexed "${file.name}" (${extracted.length.toLocaleString()} chars · ${chunks.length} chunks)`;
+          }
+          if (!inputEl.value.trim()) {
+            inputEl.value = currentFeature === 'ask'
+              ? `Summarize the key points from ${file.name}.`
+              : `Key points from ${file.name}:`;
+            charCountEl.textContent = `${inputEl.value.length} / 5000`;
+          }
+          showToast(`Indexed "${file.name}" into ${chunks.length} searchable chunks!`);
+        } else {
+          clearUploadedDoc();
+          inputEl.value = currentFeature === 'ask'
+            ? `Question: Summarize the key points of this document.\n\nDocument (${file.name}):\n${extracted}`.slice(0, 5000)
+            : extracted;
+          lastAppliedPresetText = '';
+          charCountEl.textContent = `${inputEl.value.length} / 5000`;
+          showToast(`Loaded "${file.name}" (${inputEl.value.length} chars).`);
+        }
       } catch (err) {
         showAlert('workspaceAlert', err.message || 'Failed to read uploaded file.');
       } finally {
@@ -782,6 +846,7 @@ document.addEventListener('DOMContentLoaded', () => {
         copyBtn.disabled = false;
         saveBtn.disabled = false;
         if (exportMdBtn) exportMdBtn.disabled = false;
+        if (exportPdfBtn) exportPdfBtn.disabled = false;
         if (readAloudBtn) readAloudBtn.disabled = false;
         saveStatusText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Saved to your history.';
         showToast('Image analyzed and saved!');
@@ -807,9 +872,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return showAlert('workspaceAlert', 'Input exceeds the 5000 character limit.');
     }
 
+    const effectiveText = uploadedDocContext ? buildDocAugmentedPrompt(text, uploadedDocContext) : text;
+
     const payload = {
       feature: currentFeature,
-      text,
+      text: effectiveText,
       language: outputLanguageSelect?.value || 'Default',
       length: outputLengthSelect?.value || 'medium',
     };
@@ -853,6 +920,7 @@ document.addEventListener('DOMContentLoaded', () => {
         copyBtn.disabled = false;
         saveBtn.disabled = false;
         if (exportMdBtn) exportMdBtn.disabled = false;
+        if (exportPdfBtn) exportPdfBtn.disabled = false;
         if (readAloudBtn) readAloudBtn.disabled = false;
         saveStatusText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Both variants saved to history.';
         showToast('A/B comparison ready!');
@@ -968,11 +1036,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (isChat) {
         chatMessages.push({ role: 'assistant', text: lastGeneratedText.trim() });
         renderChatThread();
+      } else {
+        draftVersions.push({ text: lastGeneratedText.trim(), feature: currentFeature });
+        if (draftVersions.length > 10) draftVersions.shift();
+        activeDraftIndex = draftVersions.length - 1;
+        renderDraftVersions();
       }
 
       copyBtn.disabled = false;
       saveBtn.disabled = false;
       if (exportMdBtn) exportMdBtn.disabled = false;
+      if (exportPdfBtn) exportPdfBtn.disabled = false;
       if (readAloudBtn) readAloudBtn.disabled = false;
       saveStatusText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Saved to your history.';
       if (streamCompleted) {
@@ -988,7 +1062,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showAlert('workspaceAlert', err.message || 'AI generation failed.');
     } finally {
       generateBtn.disabled = false;
-      generateBtn.innerHTML = '<i class="bi bi-stars me-2"></i>Generate Response';
+      generateBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span><span>Generate Response</span>';
       loadDailyQuota();
     }
   });
@@ -1032,6 +1106,13 @@ document.addEventListener('DOMContentLoaded', () => {
       a.remove();
       URL.revokeObjectURL(url);
       showToast('Exported response as Markdown (.md)!');
+    });
+  }
+
+  if (exportPdfBtn) {
+    exportPdfBtn.addEventListener('click', () => {
+      if (!lastGeneratedText) return;
+      window.print();
     });
   }
 
@@ -1145,6 +1226,47 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
       badge.textContent = '';
     }
+  }
+
+  const draftVersionsBar = document.getElementById('draftVersionsBar');
+
+  function renderDraftVersions() {
+    if (!draftVersionsBar) return;
+    if (draftVersions.length === 0 || currentFeature === 'chat' || isCompareMode) {
+      draftVersionsBar.classList.add('d-none');
+      draftVersionsBar.innerHTML = '';
+      return;
+    }
+    draftVersionsBar.classList.remove('d-none');
+    draftVersionsBar.innerHTML =
+      '<span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">Drafts:</span>' +
+      draftVersions
+        .map((_, idx) => {
+          const isActive = idx === activeDraftIndex;
+          const cls = isActive
+            ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+            : 'bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:text-light-on-surface dark:hover:text-dark-on-surface';
+          return `<button type="button" class="draft-version-btn px-2 py-0.5 rounded border font-mono text-mono-sm transition-colors ${cls}" data-draft-idx="${idx}">v${idx + 1}</button>`;
+        })
+        .join('');
+
+    draftVersionsBar.querySelectorAll('.draft-version-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.draftIdx);
+        const draft = draftVersions[idx];
+        if (!draft) return;
+        activeDraftIndex = idx;
+        lastGeneratedText = draft.text;
+        outputBox.innerHTML = renderMarkdown(draft.text);
+        copyBtn.disabled = false;
+        saveBtn.disabled = false;
+        if (exportMdBtn) exportMdBtn.disabled = false;
+        if (exportPdfBtn) exportPdfBtn.disabled = false;
+        if (readAloudBtn) readAloudBtn.disabled = false;
+        if (saveStatusText) saveStatusText.textContent = `Viewing draft v${idx + 1} of ${draftVersions.length}.`;
+        renderDraftVersions();
+      });
+    });
   }
 
   loadDailyQuota();
