@@ -452,6 +452,15 @@
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_left</span>
             </button>
           </div>
+          <div data-sidebar-label class="px-3 pt-3">
+            <button type="button" id="openCmdPaletteBtn" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary dark:hover:border-dark-primary transition-colors">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+                <span>Quick jump...</span>
+              </span>
+              <kbd class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">⌘K</kbd>
+            </button>
+          </div>
           <nav aria-label="Workspace navigation" class="p-3 flex flex-col gap-1">${renderNavLinks(false)}</nav>
         </div>
 
@@ -553,6 +562,145 @@
         })
         .catch(() => {});
     }
+
+    initCommandPalette(isAdmin);
+  }
+
+  function initCommandPalette(isAdmin) {
+    if (document.getElementById('wizzyCommandPalette')) return;
+
+    const actions = [
+      { label: 'Dashboard', group: 'Navigate', icon: 'space_dashboard', run: () => { window.location.href = 'dashboard.html'; } },
+      { label: 'AI Chat', group: 'Navigate', icon: 'chat_bubble_outline', run: () => { window.location.href = 'chat.html'; } },
+      { label: 'Content Studio (Text Generation)', group: 'Navigate', icon: 'edit_note', run: () => { window.location.href = 'workspace.html?feature=generate'; } },
+      { label: 'Code Assistant & Debugger', group: 'Navigate', icon: 'code', run: () => { window.location.href = 'workspace.html?feature=code'; } },
+      { label: 'Image Studio (Vision AI)', group: 'Navigate', icon: 'image', run: () => { window.location.href = 'image-studio.html'; } },
+      { label: 'Explore AI Tools', group: 'Navigate', icon: 'apps', run: () => { window.location.href = 'tools.html'; } },
+      { label: 'Activity History', group: 'Navigate', icon: 'history', run: () => { window.location.href = 'history.html'; } },
+      { label: 'Settings & AI Persona', group: 'Navigate', icon: 'settings', run: () => { window.location.href = 'profile.html'; } },
+      ...(isAdmin ? [{ label: 'Admin & System Health', group: 'Navigate', icon: 'admin_panel_settings', run: () => { window.location.href = 'admin.html'; } }] : []),
+      { label: 'Text Summarization', group: 'Tools', icon: 'summarize', run: () => { window.location.href = 'workspace.html?feature=summarize'; } },
+      { label: 'Content Rewriting', group: 'Tools', icon: 'tune', run: () => { window.location.href = 'workspace.html?feature=rewrite'; } },
+      { label: 'Grammar Correction', group: 'Tools', icon: 'spellcheck', run: () => { window.location.href = 'workspace.html?feature=grammar'; } },
+      { label: 'Question Answering', group: 'Tools', icon: 'help_outline', run: () => { window.location.href = 'workspace.html?feature=ask'; } },
+      { label: 'Creative Content', group: 'Tools', icon: 'auto_awesome', run: () => { window.location.href = 'workspace.html?feature=creative'; } },
+      {
+        label: 'Toggle Dark / Light Theme',
+        group: 'Actions',
+        icon: 'contrast',
+        run: () => {
+          const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+          applyTheme(next);
+          closeCommandPalette();
+        },
+      },
+      { label: 'Log Out', group: 'Actions', icon: 'logout', run: logout },
+    ];
+
+    const paletteHtml = `
+      <div id="wizzyCommandPalette" role="dialog" aria-modal="true" aria-label="Command Palette" class="hidden fixed inset-0 z-50 bg-black/40 items-start justify-center pt-[12vh] p-4">
+        <div class="w-full max-w-lg rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-lg overflow-hidden">
+          <div class="flex items-center gap-2.5 px-3.5 py-2.5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">search</span>
+            <input type="text" id="cmdPaletteInput" placeholder="Type a command or studio name..." class="flex-1 bg-transparent border-0 p-0 text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-0" />
+            <kbd class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">ESC</kbd>
+          </div>
+          <div id="cmdPaletteList" class="max-h-80 overflow-y-auto p-1.5 space-y-0.5"></div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', paletteHtml);
+
+    const overlay = document.getElementById('wizzyCommandPalette');
+    const input = document.getElementById('cmdPaletteInput');
+    const listEl = document.getElementById('cmdPaletteList');
+    let filtered = actions;
+    let activeIdx = 0;
+
+    function renderList() {
+      const q = (input?.value || '').trim().toLowerCase();
+      filtered = actions.filter((a) => !q || a.label.toLowerCase().includes(q) || a.group.toLowerCase().includes(q));
+      if (activeIdx >= filtered.length) activeIdx = 0;
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="px-3 py-6 text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No matching commands.</div>';
+        return;
+      }
+      listEl.innerHTML = filtered
+        .map((a, idx) => {
+          const isSel = idx === activeIdx;
+          const cls = isSel
+            ? 'bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-primary dark:text-dark-primary'
+            : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low';
+          return `
+            <button type="button" data-cmd-idx="${idx}" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded text-left text-body-sm transition-colors ${cls}">
+              <span class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">${a.icon}</span>
+                <span>${escapeHtml(a.label)}</span>
+              </span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escapeHtml(a.group)}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      listEl.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = filtered[Number(btn.dataset.cmdIdx)];
+          if (item) item.run();
+        });
+      });
+    }
+
+    function openCommandPalette() {
+      if (!overlay) return;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      if (input) input.value = '';
+      activeIdx = 0;
+      renderList();
+      setTimeout(() => input?.focus(), 20);
+    }
+
+    function closeCommandPalette() {
+      if (!overlay) return;
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    document.getElementById('openCmdPaletteBtn')?.addEventListener('click', openCommandPalette);
+    overlay?.addEventListener('click', (e) => {
+      if (e.target === overlay) closeCommandPalette();
+    });
+    input?.addEventListener('input', () => {
+      activeIdx = 0;
+      renderList();
+    });
+    input?.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIdx = filtered.length ? (activeIdx + 1) % filtered.length : 0;
+        renderList();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIdx = filtered.length ? (activeIdx - 1 + filtered.length) % filtered.length : 0;
+        renderList();
+      } else if (e.key === 'Enter' && filtered[activeIdx]) {
+        e.preventDefault();
+        filtered[activeIdx].run();
+      } else if (e.key === 'Escape') {
+        closeCommandPalette();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (overlay.classList.contains('hidden')) openCommandPalette();
+        else closeCommandPalette();
+      } else if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+        closeCommandPalette();
+      }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
