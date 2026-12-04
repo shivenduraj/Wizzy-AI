@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { sendPasswordResetEmail } = require('../services/emailService');
 
 function signToken(user) {
   return jwt.sign({ id: user._id, tv: user.tokenVersion || 0, role: user.role || 'user' }, process.env.JWT_SECRET, {
@@ -132,8 +133,20 @@ async function forgotPassword(req, res, next) {
     user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
     await user.save({ validateBeforeSave: false });
 
+    const emailResult = await sendPasswordResetEmail({
+      to: user.email,
+      name: user.name,
+      rawToken,
+    }).catch((err) => {
+      console.error('Password reset email failed:', err.message);
+      return { sent: false };
+    });
+
     const payload = {
-      message: 'Password reset token generated. It expires in 15 minutes.',
+      message: emailResult.sent
+        ? 'Password reset instructions have been sent to your email.'
+        : 'Password reset token generated. It expires in 15 minutes.',
+      emailSent: Boolean(emailResult.sent),
     };
 
     if (process.env.NODE_ENV !== 'production') {
