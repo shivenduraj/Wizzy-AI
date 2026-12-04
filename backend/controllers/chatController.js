@@ -7,8 +7,8 @@ const ChatThread = require('../models/ChatThread');
 async function listThreads(req, res, next) {
   try {
     const threads = await ChatThread.find({ userId: req.user._id })
-      .select('title updatedAt createdAt')
-      .sort({ updatedAt: -1 })
+      .select('title isPinned updatedAt createdAt')
+      .sort({ isPinned: -1, updatedAt: -1 })
       .limit(30)
       .lean();
     return res.status(200).json({ threads });
@@ -56,4 +56,48 @@ async function deleteThread(req, res, next) {
   }
 }
 
-module.exports = { listThreads, getThreadById, deleteThread };
+/**
+ * PATCH /api/chats/:id
+ * Renames or pins/unpins a saved chat thread owned by the user.
+ */
+async function updateThread(req, res, next) {
+  try {
+    const { title, isPinned } = req.body || {};
+    const updates = {};
+
+    if (title !== undefined) {
+      if (typeof title !== 'string' || title.trim().length === 0 || title.trim().length > 80) {
+        return res.status(400).json({ message: 'Title must be between 1 and 80 characters.' });
+      }
+      updates.title = title.trim();
+    }
+
+    if (isPinned !== undefined) {
+      if (typeof isPinned !== 'boolean') {
+        return res.status(400).json({ message: 'isPinned must be a boolean.' });
+      }
+      updates.isPinned = isPinned;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: 'No valid update fields provided.' });
+    }
+
+    const thread = await ChatThread.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user._id },
+      { $set: updates },
+      { new: true, runValidators: true }
+    )
+      .select('title isPinned updatedAt createdAt')
+      .lean();
+
+    if (!thread) {
+      return res.status(404).json({ message: 'Chat thread not found.' });
+    }
+    return res.status(200).json({ thread });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { listThreads, getThreadById, updateThread, deleteThread };

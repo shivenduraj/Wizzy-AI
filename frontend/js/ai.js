@@ -176,7 +176,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const outputBoxB = document.getElementById('outputBoxB');
   const chatThreadsBar = document.getElementById('chatThreadsBar');
   const chatThreadSelect = document.getElementById('chatThreadSelect');
+  const chatThreadSearch = document.getElementById('chatThreadSearch');
+  const pinChatThreadBtn = document.getElementById('pinChatThreadBtn');
+  const renameChatThreadBtn = document.getElementById('renameChatThreadBtn');
   const deleteChatThreadBtn = document.getElementById('deleteChatThreadBtn');
+  const renameChatModalEl = document.getElementById('renameChatModal');
+  const renameChatModal = renameChatModalEl ? new bootstrap.Modal(renameChatModalEl) : null;
+  const renameChatForm = document.getElementById('renameChatForm');
+  const renameChatInput = document.getElementById('renameChatInput');
   const savePresetBtn = document.getElementById('savePresetBtn');
   const savePresetModalEl = document.getElementById('savePresetModal');
   const savePresetModal = savePresetModalEl ? new bootstrap.Modal(savePresetModalEl) : null;
@@ -363,26 +370,48 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function renderChatThreadOptions() {
+    if (!chatThreadSelect) return;
+    const query = (chatThreadSearch?.value || '').trim().toLowerCase();
+    const visibleThreads = savedChatThreads.filter((t) => !query || (t.title || '').toLowerCase().includes(query));
+    chatThreadSelect.innerHTML =
+      '<option value="">+ New Conversation</option>' +
+      visibleThreads
+        .map((t) => `<option value="${t._id}">${t.isPinned ? '📌 ' : ''}${escapeHtml(t.title)}</option>`)
+        .join('');
+    if (activeChatThreadId && visibleThreads.some((t) => t._id === activeChatThreadId)) {
+      chatThreadSelect.value = activeChatThreadId;
+    }
+    updateThreadActionButtons();
+  }
+
+  function updateThreadActionButtons() {
+    const activeThread = savedChatThreads.find((t) => t._id === activeChatThreadId);
+    const hasActive = Boolean(activeChatThreadId);
+    if (deleteChatThreadBtn) deleteChatThreadBtn.disabled = !hasActive;
+    if (renameChatThreadBtn) renameChatThreadBtn.disabled = !hasActive;
+    if (pinChatThreadBtn) {
+      pinChatThreadBtn.disabled = !hasActive;
+      const isPinned = Boolean(activeThread?.isPinned);
+      const labelSpan = pinChatThreadBtn.querySelector('span:last-child');
+      if (labelSpan) labelSpan.textContent = isPinned ? 'Unpin' : 'Pin';
+      pinChatThreadBtn.classList.toggle('border-light-primary', isPinned);
+      pinChatThreadBtn.classList.toggle('text-light-primary', isPinned);
+    }
+  }
+
   async function loadChatThreads() {
     if (!chatThreadSelect) return;
     try {
       const data = await apiFetch('/chats');
       savedChatThreads = data.threads || [];
-      chatThreadSelect.innerHTML =
-        '<option value="">+ New Conversation</option>' +
-        savedChatThreads
-          .map((t) => `<option value="${t._id}">${escapeHtml(t.title)}</option>`)
-          .join('');
-      if (activeChatThreadId) {
-        chatThreadSelect.value = activeChatThreadId;
-      }
-      if (deleteChatThreadBtn) {
-        deleteChatThreadBtn.disabled = !activeChatThreadId;
-      }
+      renderChatThreadOptions();
     } catch {
       savedChatThreads = [];
     }
   }
+
+  chatThreadSearch?.addEventListener('input', renderChatThreadOptions);
 
   if (chatThreadSelect) {
     chatThreadSelect.addEventListener('change', async () => {
@@ -390,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!selectedId) {
         chatMessages = [];
         activeChatThreadId = '';
-        if (deleteChatThreadBtn) deleteChatThreadBtn.disabled = true;
+        updateThreadActionButtons();
         renderChatThread();
         return;
       }
@@ -398,10 +427,58 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await apiFetch(`/chats/${selectedId}`);
         activeChatThreadId = data.thread._id;
         chatMessages = (data.thread.messages || []).map((m) => ({ role: m.role, text: m.text }));
-        if (deleteChatThreadBtn) deleteChatThreadBtn.disabled = false;
+        updateThreadActionButtons();
         renderChatThread();
       } catch (err) {
         showAlert('workspaceAlert', err.message || 'Failed to load chat thread.');
+      }
+    });
+  }
+
+  if (pinChatThreadBtn) {
+    pinChatThreadBtn.addEventListener('click', async () => {
+      if (!activeChatThreadId) return;
+      const current = savedChatThreads.find((t) => t._id === activeChatThreadId);
+      const nextPinned = !current?.isPinned;
+      try {
+        await apiFetch(`/chats/${activeChatThreadId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isPinned: nextPinned }),
+        });
+        await loadChatThreads();
+        showToast(nextPinned ? 'Pinned conversation.' : 'Unpinned conversation.');
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Failed to update pin state.');
+      }
+    });
+  }
+
+  if (renameChatThreadBtn && renameChatModal) {
+    renameChatThreadBtn.addEventListener('click', () => {
+      if (!activeChatThreadId) return;
+      const current = savedChatThreads.find((t) => t._id === activeChatThreadId);
+      if (renameChatInput) renameChatInput.value = current?.title || '';
+      renameChatModal.show();
+      setTimeout(() => renameChatInput?.focus(), 50);
+    });
+  }
+
+  if (renameChatForm && renameChatModal) {
+    renameChatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeChatThreadId) return;
+      const title = (renameChatInput?.value || '').trim();
+      if (!title) return;
+      try {
+        await apiFetch(`/chats/${activeChatThreadId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ title }),
+        });
+        renameChatModal.hide();
+        await loadChatThreads();
+        showToast('Conversation renamed.');
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Failed to rename conversation.');
       }
     });
   }

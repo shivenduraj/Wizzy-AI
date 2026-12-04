@@ -30,6 +30,10 @@ const chatThreadSchema = new mongoose.Schema(
       maxlength: 80,
       default: 'New Chat',
     },
+    isPinned: {
+      type: Boolean,
+      default: false,
+    },
     messages: {
       type: [chatMessageSchema],
       default: [],
@@ -40,6 +44,6 @@ const chatThreadSchema = new mongoose.Schema(
   }
 );
 
-chatThreadSchema.index({ userId: 1, updatedAt: -1 });
+chatThreadSchema.index({ userId: 1, isPinned: -1, updatedAt: -1 });
 
 module.exports = mongoose.model('ChatThread', chatThreadSchema);
