@@ -1,15 +1,35 @@
 /**
  * Wizzy AI - Authentication Logic (Login & Register)
  */
-document.addEventListener('DOMContentLoaded', () => {
-  const { redirectIfAuthenticated, apiFetch, setAuth, showAlert, clearAlert } = window.Wizzy;
+document.addEventListener('DOMContentLoaded', async () => {
+  const { API_BASE_URL, redirectIfAuthenticated, apiFetch, setAuth, showAlert, clearAlert, openModal, closeModal } = window.Wizzy;
+
+  // Handle OAuth callback redirect (?oauth_token=... or ?oauth_error=...)
+  const params = new URLSearchParams(window.location.search);
+  const oauthToken = params.get('oauth_token');
+  const oauthError = params.get('oauth_error');
+  if (oauthToken) {
+    try {
+      setAuth(oauthToken, null, true);
+      const me = await apiFetch('/auth/me');
+      setAuth(oauthToken, me.user, true);
+      window.location.href = 'dashboard.html';
+      return;
+    } catch (err) {
+      if (document.getElementById('loginAlert')) {
+        showAlert('loginAlert', err.message || 'OAuth sign-in failed.');
+      }
+    }
+  }
+  if (oauthError && document.getElementById('loginAlert')) {
+    showAlert('loginAlert', oauthError);
+  }
 
   // Redirect already authenticated users on login/register pages only
   const isResetPage = Boolean(document.getElementById('resetPasswordForm'));
   if (!isResetPage && redirectIfAuthenticated()) return;
 
   // Check for expired session or reset success query param
-  const params = new URLSearchParams(window.location.search);
   if (params.get('expired') === '1' && document.getElementById('loginAlert')) {
     showAlert('loginAlert', 'Your session has expired. Please sign in again.', 'warning');
   }
@@ -62,6 +82,74 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Terms of Service & Privacy Policy Modals
+  document.getElementById('openTermsBtn')?.addEventListener('click', () => openModal('termsModal'));
+  document.getElementById('openPrivacyBtn')?.addEventListener('click', () => openModal('privacyModal'));
+  document.getElementById('acceptTermsFromModalBtn')?.addEventListener('click', () => {
+    const cb = document.getElementById('acceptTerms');
+    if (cb) cb.checked = true;
+    closeModal('termsModal');
+  });
+  document.getElementById('acceptPrivacyFromModalBtn')?.addEventListener('click', () => {
+    const cb = document.getElementById('acceptTerms');
+    if (cb) cb.checked = true;
+    closeModal('privacyModal');
+  });
+
+  // Google & GitHub OAuth Sign-In
+  const alertBoxId = document.getElementById('registerAlert') ? 'registerAlert' : 'loginAlert';
+  document.querySelectorAll('[data-oauth-provider]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const provider = btn.getAttribute('data-oauth-provider');
+      clearAlert(alertBoxId);
+      try {
+        const providers = await apiFetch('/auth/oauth/providers');
+        if (!providers[provider]) {
+          const upper = provider === 'google' ? 'GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET' : 'GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET';
+          const label = provider === 'google' ? 'Google' : 'GitHub';
+          return showAlert(
+            alertBoxId,
+            `${label} OAuth is ready—configure ${upper} in backend/.env to enable live ${label} sign-in.`,
+            'warning'
+          );
+        }
+        window.location.href = `${API_BASE_URL}/auth/${provider}`;
+      } catch (err) {
+        showAlert(alertBoxId, err.message || 'Unable to start OAuth sign-in.');
+      }
+    });
+  });
+
+  const GENUINE_EMAIL_DOMAINS = new Set([
+    'gmail.com',
+    'googlemail.com',
+    'yahoo.com',
+    'yahoo.co.in',
+    'yahoo.in',
+    'outlook.com',
+    'hotmail.com',
+    'live.com',
+    'msn.com',
+    'icloud.com',
+    'me.com',
+    'mac.com',
+    'rediffmail.com',
+    'proton.me',
+    'protonmail.com',
+    'zoho.com',
+    'aol.com',
+    'gmx.com',
+    'yandex.com',
+  ]);
+
+  function isGenuineEmailDomain(email) {
+    const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
+    if (!domain) return false;
+    if (GENUINE_EMAIL_DOMAINS.has(domain)) return true;
+    if (/\.(edu|ac\.in|edu\.in|gov|gov\.in)$/.test(domain)) return true;
+    return false;
+  }
+
   // Registration Form
   const registerForm = document.getElementById('registerForm');
   if (registerForm) {
@@ -81,6 +169,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return showAlert('registerAlert', 'Please enter a valid email address.');
+      }
+      if (!isGenuineEmailDomain(email)) {
+        return showAlert(
+          'registerAlert',
+          'Please use a genuine email provider (e.g., gmail.com, yahoo.com, outlook.com, icloud.com, rediffmail.com, or .edu/.ac.in).'
+        );
       }
       if (password.length < 6) {
         return showAlert('registerAlert', 'Password must be at least 6 characters long.');

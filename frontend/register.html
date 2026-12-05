@@ -49,7 +49,7 @@
         </div>
         <div>
           <label for="email" class="block text-label-md text-light-on-surface dark:text-dark-on-surface mb-1.5">Email address</label>
-          <input type="email" id="email" required placeholder="you@example.com" class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
+          <input type="email" id="email" required placeholder="you@gmail.com" class="w-full min-h-[44px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
         </div>
         <div>
           <label for="password" class="block text-label-md text-light-on-surface dark:text-dark-on-surface mb-1.5">Password</label>
@@ -80,7 +80,7 @@
         <div>
           <label class="inline-flex items-start gap-2 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-pointer">
             <input type="checkbox" id="acceptTerms" required class="mt-0.5 rounded border-light-outline-variant dark:border-dark-outline-variant text-light-primary" />
-            <span>I agree to the <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Terms of Service</span> and <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Privacy Policy</span>.</span>
+            <span>I agree to the <button type="button" id="openTermsBtn" class="text-light-primary dark:text-dark-primary font-medium hover:underline">Terms of Service</button> and <button type="button" id="openPrivacyBtn" class="text-light-primary dark:text-dark-primary font-medium hover:underline">Privacy Policy</button>.</span>
           </label>
         </div>
         <button type="submit" id="registerBtn" class="w-full min-h-[44px] px-4 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-label-lg transition-colors duration-state-change">
@@ -88,12 +88,67 @@
         </button>
       </form>
 
+      <div class="relative my-5">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-light-outline-variant dark:border-dark-outline-variant"></div></div>
+        <div class="relative flex justify-center text-label-sm"><span class="px-2 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant">Or continue with</span></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" data-oauth-provider="google" class="min-h-[42px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-label-md text-light-on-surface dark:text-dark-on-surface inline-flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.4 3.6-5.5 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/></svg>
+          <span>Google</span>
+        </button>
+        <button type="button" data-oauth-provider="github" class="min-h-[42px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low text-label-md text-light-on-surface dark:text-dark-on-surface inline-flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.4-5.26 5.68.41.36.78 1.07.78 2.15v3.19c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub</span>
+        </button>
+      </div>
+
       <p class="text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-6 pt-5 border-t border-light-outline-variant dark:border-dark-outline-variant">
         Already have an account? <a href="login.html" class="text-light-primary dark:text-dark-primary font-medium hover:underline">Sign in</a>
       </p>
     </div>
   </main>
 
-  <script src="js/auth.js?v=20261204auth"></script>
+  <!-- Terms of Service Modal -->
+  <div id="termsModal" tabindex="-1" aria-hidden="true" role="dialog" class="wizzy-modal-backdrop hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[82vh] flex flex-col rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <h2 class="font-headline text-headline-sm">Wizzy AI — Terms of Service</h2>
+        <button type="button" data-bs-dismiss="modal" aria-label="Close" class="p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p><strong class="text-light-on-surface dark:text-dark-on-surface">1. Account &amp; Acceptable Use:</strong> You are responsible for maintaining the confidentiality of your credentials and for all activity performed in your Wizzy AI workspace.</p>
+        <p><strong class="text-light-on-surface dark:text-dark-on-surface">2. AI-Generated Outputs:</strong> Wizzy AI uses generative AI models (Google Gemini). Always verify critical code, legal, medical, or financial outputs before production use.</p>
+        <p><strong class="text-light-on-surface dark:text-dark-on-surface">3. Usage Quotas:</strong> Daily generation quotas apply per account to ensure fair availability across all users.</p>
+        <p><strong class="text-light-on-surface dark:text-dark-on-surface">4. Account Termination:</strong> You may delete your account and all associated history at any time from Settings.</p>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button type="button" data-bs-dismiss="modal" class="px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Close</button>
+        <button type="button" id="acceptTermsFromModalBtn" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Accept &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Policy Modal -->
+  <div id="privacyModal" tabindex="-1" aria-hidden="true" role="dialog" class="wizzy-modal-backdrop hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[82vh] flex flex-col rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <h2 class="font-headline text-headline-sm">Wizzy AI — Privacy Policy</h2>
+        <button type="button" data-bs-dismiss="modal" aria-label="Close" class="p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p><strong class="text-light-on-surface dark:text-dark-on-surface">1. Data Collected:</strong> We store your name, email address, hashed password (never plain text), optional profile avatar, chat threads, presets, and AI generation history.</p>
+        <p><strong class="text-light-on-surface dark:text-dark-on-surface">2. Isolation &amp; Ownership:</strong> Your chats, presets, and history records are strictly scoped to your account ID. Public share links are only created when you explicitly enable sharing.</p>
+        <p><strong class="text-light-on-surface dark:text-dark-on-surface">3. Security:</strong> Passwords are hashed with bcrypt, sessions use signed JWTs with server-side revocation, and you can log out all devices or delete your account anytime.</p>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button type="button" data-bs-dismiss="modal" class="px-3.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Close</button>
+        <button type="button" id="acceptPrivacyFromModalBtn" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Accept &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js?v=20261205oauth"></script>
 </body>
 </html>

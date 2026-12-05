@@ -21,6 +21,49 @@ function sanitizeUser(user) {
   };
 }
 
+const GENUINE_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'yahoo.co.in',
+  'yahoo.in',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'msn.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'rediffmail.com',
+  'proton.me',
+  'protonmail.com',
+  'zoho.com',
+  'aol.com',
+  'gmx.com',
+  'yandex.com',
+]);
+
+const DISPOSABLE_OR_FAKE_DOMAINS = new Set([
+  'example.com',
+  'test.com',
+  'fake.com',
+  'mailinator.com',
+  'tempmail.com',
+  '10minutemail.com',
+  'yopmail.com',
+  'guerrillamail.com',
+  'throwaway.email',
+]);
+
+function isGenuineEmailDomain(email) {
+  const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
+  if (!domain || DISPOSABLE_OR_FAKE_DOMAINS.has(domain)) return false;
+  if (GENUINE_EMAIL_DOMAINS.has(domain)) return true;
+  // Allow legitimate institutional/educational/government domains (e.g., .edu, .ac.in, .edu.in, .gov)
+  if (/\.(edu|ac\.in|edu\.in|gov|gov\.in)$/.test(domain)) return true;
+  return false;
+}
+
 /**
  * POST /api/auth/register
  */
@@ -34,11 +77,18 @@ async function register(req, res, next) {
     if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return res.status(400).json({ message: 'Please provide a valid email address.' });
     }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const enforceDomain = process.env.NODE_ENV !== 'test' || process.env.ENFORCE_GENUINE_EMAIL === 'true';
+    if (enforceDomain && !isGenuineEmailDomain(normalizedEmail)) {
+      return res.status(400).json({
+        message: 'Please use a genuine email provider (e.g., gmail.com, yahoo.com, outlook.com, icloud.com, rediffmail.com, or .edu/.ac.in).',
+      });
+    }
+
     if (!password || typeof password !== 'string' || password.length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters long.' });
     }
-
-    const normalizedEmail = email.trim().toLowerCase();
     const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
       return res.status(409).json({ message: 'An account with this email already exists.' });
@@ -210,4 +260,206 @@ async function logoutUser(req, res, next) {
   }
 }
 
-module.exports = { register, login, getMe, forgotPassword, resetPassword, logoutUser };
+function getFrontendLoginUrl(req) {
+  if (process.env.FRONTEND_URL) {
+    return `${process.env.FRONTEND_URL.replace(/\/+$/, '')}/login.html`;
+  }
+  const host = req.get('host') || '';
+  if (host.includes('localhost') || host.includes('127.0.0.1')) {
+    return 'http://localhost:5501/login.html';
+  }
+  return 'https://wizzy-ai-studio.vercel.app/login.html';
+}
+
+function getBackendCallbackBase(req) {
+  if (process.env.BACKEND_URL) {
+    return process.env.BACKEND_URL.replace(/\/+$/, '');
+  }
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+async function upsertOAuthUser({ email, name, avatar, provider, req }) {
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const ua = String(req.headers['user-agent'] || 'OAuth').slice(0, 120);
+  const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim().slice(0, 64);
+
+  let user = await User.findOne({ email: normalizedEmail });
+  if (!user) {
+    user = await User.create({
+      name: (name || normalizedEmail.split('@')[0]).slice(0, 80),
+      email: normalizedEmail,
+      authProvider: provider,
+      avatar: avatar || '',
+      role: 'user',
+      loginHistory: [{ timestamp: new Date(), userAgent: ua, ip }],
+    });
+  } else {
+    if (avatar && !user.avatar) user.avatar = avatar;
+    user.loginHistory = [{ timestamp: new Date(), userAgent: ua, ip }, ...(user.loginHistory || [])].slice(0, 10);
+    await user.save({ validateBeforeSave: false });
+  }
+  return signToken(user, '30d');
+}
+
+/**
+ * GET /api/auth/oauth/providers
+ */
+function getOAuthProviders(_req, res) {
+  return res.status(200).json({
+    google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    github: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
+  });
+}
+
+/**
+ * GET /api/auth/google
+ */
+function googleAuthStart(req, res) {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res.redirect(`${getFrontendLoginUrl(req)}?oauth_error=${encodeURIComponent('Google OAuth is not configured on the server yet.')}`);
+  }
+  const redirectUri = `${getBackendCallbackBase(req)}/api/auth/google/callback`;
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: 'openid email profile',
+    prompt: 'select_account',
+  });
+  return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+}
+
+/**
+ * GET /api/auth/google/callback
+ */
+async function googleAuthCallback(req, res) {
+  const loginUrl = getFrontendLoginUrl(req);
+  try {
+    const { code } = req.query;
+    if (!code) {
+      return res.redirect(`${loginUrl}?oauth_error=${encodeURIComponent('Google sign-in was cancelled.')}`);
+    }
+    const redirectUri = `${getBackendCallbackBase(req)}/api/auth/google/callback`;
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code: String(code),
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }),
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok || !tokenData.access_token) {
+      throw new Error('Failed to exchange Google authorization code.');
+    }
+
+    const profileRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profile = await profileRes.json();
+    if (!profile.email) {
+      throw new Error('Google account did not return an email address.');
+    }
+
+    const token = await upsertOAuthUser({
+      email: profile.email,
+      name: profile.name,
+      avatar: profile.picture || '',
+      provider: 'google',
+      req,
+    });
+    return res.redirect(`${loginUrl}?oauth_token=${encodeURIComponent(token)}`);
+  } catch (err) {
+    return res.redirect(`${loginUrl}?oauth_error=${encodeURIComponent(err.message || 'Google sign-in failed.')}`);
+  }
+}
+
+/**
+ * GET /api/auth/github
+ */
+function githubAuthStart(req, res) {
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  if (!clientId || !process.env.GITHUB_CLIENT_SECRET) {
+    return res.redirect(`${getFrontendLoginUrl(req)}?oauth_error=${encodeURIComponent('GitHub OAuth is not configured on the server yet.')}`);
+  }
+  const redirectUri = `${getBackendCallbackBase(req)}/api/auth/github/callback`;
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope: 'read:user user:email',
+  });
+  return res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
+}
+
+/**
+ * GET /api/auth/github/callback
+ */
+async function githubAuthCallback(req, res) {
+  const loginUrl = getFrontendLoginUrl(req);
+  try {
+    const { code } = req.query;
+    if (!code) {
+      return res.redirect(`${loginUrl}?oauth_error=${encodeURIComponent('GitHub sign-in was cancelled.')}`);
+    }
+    const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: process.env.GITHUB_CLIENT_ID,
+        client_secret: process.env.GITHUB_CLIENT_SECRET,
+        code: String(code),
+      }),
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok || !tokenData.access_token) {
+      throw new Error('Failed to exchange GitHub authorization code.');
+    }
+
+    const userRes = await fetch('https://api.github.com/user', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}`, 'User-Agent': 'Wizzy-AI' },
+    });
+    const ghUser = await userRes.json();
+
+    let email = ghUser.email;
+    if (!email) {
+      const emailsRes = await fetch('https://api.github.com/user/emails', {
+        headers: { Authorization: `Bearer ${tokenData.access_token}`, 'User-Agent': 'Wizzy-AI' },
+      });
+      const emails = await emailsRes.json();
+      const primary = Array.isArray(emails) ? emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified) : null;
+      email = primary?.email;
+    }
+    if (!email) {
+      throw new Error('GitHub account has no verified email address.');
+    }
+
+    const token = await upsertOAuthUser({
+      email,
+      name: ghUser.name || ghUser.login,
+      avatar: ghUser.avatar_url || '',
+      provider: 'github',
+      req,
+    });
+    return res.redirect(`${loginUrl}?oauth_token=${encodeURIComponent(token)}`);
+  } catch (err) {
+    return res.redirect(`${loginUrl}?oauth_error=${encodeURIComponent(err.message || 'GitHub sign-in failed.')}`);
+  }
+}
+
+module.exports = {
+  register,
+  login,
+  getMe,
+  forgotPassword,
+  resetPassword,
+  logoutUser,
+  getOAuthProviders,
+  googleAuthStart,
+  googleAuthCallback,
+  githubAuthStart,
+  githubAuthCallback,
+};

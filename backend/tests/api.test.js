@@ -1160,4 +1160,52 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
     expect(getProf.status).toBe(200);
     expect(getProf.body.user.avatar).toBe(sampleAvatar);
   });
+
+  test('37. Genuine email domain validation & Google/GitHub OAuth endpoints work properly', async () => {
+    const prevEnforce = process.env.ENFORCE_GENUINE_EMAIL;
+    process.env.ENFORCE_GENUINE_EMAIL = 'true';
+
+    try {
+      const fakeRes = await request(app)
+        .post('/api/auth/register')
+        .send({ name: 'Fake User', email: 'user@mailinator.com', password: 'password123' });
+      expect(fakeRes.status).toBe(400);
+      expect(fakeRes.body.message).toMatch(/genuine email provider/i);
+
+      const gmailRes = await request(app)
+        .post('/api/auth/register')
+        .send({ name: 'Real User', email: 'realuser@gmail.com', password: 'password123' });
+      expect(gmailRes.status).toBe(201);
+    } finally {
+      if (prevEnforce === undefined) delete process.env.ENFORCE_GENUINE_EMAIL;
+      else process.env.ENFORCE_GENUINE_EMAIL = prevEnforce;
+    }
+
+    const providersRes = await request(app).get('/api/auth/oauth/providers');
+    expect(providersRes.status).toBe(200);
+    expect(providersRes.body).toHaveProperty('google');
+    expect(providersRes.body).toHaveProperty('github');
+
+    // Mock Google OAuth callback
+    const prevGId = process.env.GOOGLE_CLIENT_ID;
+    const prevGSec = process.env.GOOGLE_CLIENT_SECRET;
+    process.env.GOOGLE_CLIENT_ID = 'test-g-id';
+    process.env.GOOGLE_CLIENT_SECRET = 'test-g-sec';
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'g-access' }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ email: 'oauthgoogle@gmail.com', name: 'Google User', picture: 'https://example.com/a.png' }),
+      });
+
+    try {
+      const cbRes = await request(app).get('/api/auth/google/callback?code=testcode');
+      expect(cbRes.status).toBe(302);
+      expect(cbRes.headers.location).toContain('oauth_token=');
+    } finally {
+      if (prevGId === undefined) delete process.env.GOOGLE_CLIENT_ID; else process.env.GOOGLE_CLIENT_ID = prevGId;
+      if (prevGSec === undefined) delete process.env.GOOGLE_CLIENT_SECRET; else process.env.GOOGLE_CLIENT_SECRET = prevGSec;
+    }
+  });
 });
