@@ -159,6 +159,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const toneSelect = document.getElementById('rewriteTone');
   const codeLanguageContainer = document.getElementById('codeLanguageContainer');
   const codeLanguageSelect = document.getElementById('codeLanguage');
+  const codeTaskSelect = document.getElementById('codeTask');
+  const addCodeFileBtn = document.getElementById('addCodeFileBtn');
+  const codeContextFilesInput = document.getElementById('codeContextFilesInput');
+  const codeContextList = document.getElementById('codeContextList');
+  const toggleDiffBtn = document.getElementById('toggleDiffBtn');
+  const toggleSandboxBtn = document.getElementById('toggleSandboxBtn');
+  const codeDiffPanel = document.getElementById('codeDiffPanel');
+  const codeSandboxPanel = document.getElementById('codeSandboxPanel');
+  const codeSandboxFrame = document.getElementById('codeSandboxFrame');
+  let codeContextFiles = [];
   const outputOptionsContainer = document.getElementById('outputOptionsContainer');
   const outputLanguageSelect = document.getElementById('outputLanguage');
   const outputLengthSelect = document.getElementById('outputLength');
@@ -314,6 +324,12 @@ document.addEventListener('DOMContentLoaded', () => {
     inputEl.placeholder = cfg.placeholder;
     toneContainer.classList.toggle('d-none', key !== 'rewrite');
     if (codeLanguageContainer) codeLanguageContainer.classList.toggle('d-none', key !== 'code');
+    if (toggleDiffBtn) toggleDiffBtn.classList.toggle('d-none', key !== 'code');
+    if (toggleSandboxBtn) toggleSandboxBtn.classList.toggle('d-none', key !== 'code');
+    if (key !== 'code') {
+      codeDiffPanel?.classList.add('d-none');
+      codeSandboxPanel?.classList.add('d-none');
+    }
     if (imageUploadContainer) imageUploadContainer.classList.toggle('d-none', key !== 'image');
     if (outputOptionsContainer) outputOptionsContainer.classList.toggle('d-none', key === 'chat' || key === 'image');
     if (newChatBtn) newChatBtn.classList.toggle('d-none', key !== 'chat');
@@ -332,7 +348,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function renderChatThread(streamingText = '') {
+  function renderSourcesHtml(sources) {
+    if (!Array.isArray(sources) || sources.length === 0) return '';
+    const items = sources
+      .filter((s) => s && s.url)
+      .map((s) => {
+        const idxLabel = `<span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">[${escapeHtml(String(s.index || ''))}]</span>`;
+        if (String(s.url).startsWith('#doc-')) {
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-sm max-w-xs truncate" title="${escapeHtml(s.snippet || s.title)}">${idxLabel}<span class="truncate">${escapeHtml(s.title)}</span></span>`;
+        }
+        return `
+          <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-sm hover:border-light-primary dark:hover:border-dark-primary max-w-xs truncate" title="${escapeHtml(s.snippet || s.title)}">
+            ${idxLabel}
+            <span class="truncate">${escapeHtml(s.title || s.url)}</span>
+          </a>
+        `;
+      })
+      .join('');
+    if (!items) return '';
+    return `<div class="mt-2.5 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant"><p class="text-[11px] font-medium uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">Sources</p><div class="flex flex-wrap gap-1.5">${items}</div></div>`;
+  }
+
+  function renderChatThread(streamingText = '', streamingSources = []) {
     if (chatMessages.length === 0 && !streamingText) {
       outputBox.innerHTML = `
         <div class="text-secondary text-center py-5">
@@ -346,12 +383,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const bubbles = chatMessages.map((m) =>
       m.role === 'user'
         ? `<div class="flex justify-end mb-3"><div class="chat-bubble chat-bubble-user">${escapeHtml(m.text)}</div></div>`
-        : `<div class="flex justify-start mb-3"><div class="chat-bubble chat-bubble-ai w-full max-w-full">${renderMarkdown(m.text)}</div></div>`
+        : `<div class="flex justify-start mb-3"><div class="chat-bubble chat-bubble-ai w-full max-w-full">${renderMarkdown(m.text)}${renderSourcesHtml(m.sources)}</div></div>`
     );
 
     if (streamingText) {
       bubbles.push(
-        `<div class="flex justify-start mb-2"><div class="chat-bubble chat-bubble-ai w-full max-w-full">${renderMarkdown(streamingText)}</div></div>`
+        `<div class="flex justify-start mb-2"><div class="chat-bubble chat-bubble-ai w-full max-w-full">${renderMarkdown(streamingText)}${renderSourcesHtml(streamingSources)}</div></div>`
       );
     }
 
@@ -430,7 +467,11 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const data = await apiFetch(`/chats/${selectedId}`);
         activeChatThreadId = data.thread._id;
-        chatMessages = (data.thread.messages || []).map((m) => ({ role: m.role, text: m.text }));
+        chatMessages = (data.thread.messages || []).map((m) => ({
+          role: m.role,
+          text: m.text,
+          sources: Array.isArray(m.sources) ? m.sources : [],
+        }));
         updateThreadActionButtons();
         renderChatThread();
       } catch (err) {
@@ -872,7 +913,14 @@ document.addEventListener('DOMContentLoaded', () => {
       return showAlert('workspaceAlert', 'Input exceeds the 5000 character limit.');
     }
 
-    const effectiveText = uploadedDocContext ? buildDocAugmentedPrompt(text, uploadedDocContext) : text;
+    let effectiveText = uploadedDocContext ? buildDocAugmentedPrompt(text, uploadedDocContext) : text;
+    if (currentFeature === 'code' && codeContextFiles.length > 0) {
+      const filesBlock = codeContextFiles
+        .map((f) => `--- File: ${f.name} ---\n${f.content}`)
+        .join('\n\n');
+      const remaining = Math.max(0, 4800 - text.length);
+      effectiveText = `${text}\n\nAttached Context Files:\n${filesBlock.slice(0, remaining)}`.slice(0, 5000);
+    }
 
     const payload = {
       feature: currentFeature,
@@ -885,6 +933,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (currentFeature === 'code' && codeLanguageSelect) {
       payload.codeLanguage = codeLanguageSelect.value;
+      if (codeTaskSelect) payload.codeTask = codeTaskSelect.value;
     }
 
     if (isCompareMode && currentFeature !== 'chat' && currentFeature !== 'image') {
@@ -958,17 +1007,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const endpoint = isChat ? '/ai/chat/stream' : '/ai/stream';
+    const researchMode = Boolean(document.getElementById('researchModeToggle')?.checked);
+    const documentIds = Array.from(selectedChatDocIds || []);
+    const selectedProvider = document.getElementById('aiProviderSelect')?.value || localStorage.getItem('wizzy_ai_provider') || 'auto';
+    const personalAiKey = (localStorage.getItem('wizzy_ai_key') || '').trim();
+    if (!isChat && selectedProvider !== 'auto') {
+      payload.provider = selectedProvider;
+    }
     const requestBody = isChat
-      ? { messages: chatMessages.slice(-20), threadId: activeChatThreadId || undefined }
+      ? {
+          messages: chatMessages.slice(-20),
+          threadId: activeChatThreadId || undefined,
+          researchMode,
+          documentIds: documentIds.length ? documentIds : undefined,
+          provider: selectedProvider !== 'auto' ? selectedProvider : undefined,
+        }
       : payload;
 
     try {
+      const reqHeaders = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`,
+      };
+      if (personalAiKey) {
+        reqHeaders['X-AI-Key'] = personalAiKey;
+      }
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${getToken()}`,
-        },
+        headers: reqHeaders,
         body: JSON.stringify(requestBody),
       });
 
@@ -991,6 +1057,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const decoder = new TextDecoder();
       let buffer = '';
       let streamCompleted = false;
+      let streamedSources = [];
 
       while (true) {
         const { value, done } = await reader.read();
@@ -1010,10 +1077,13 @@ document.addEventListener('DOMContentLoaded', () => {
           if (parsed.error) {
             throw new Error(parsed.error);
           }
+          if (Array.isArray(parsed.sources)) {
+            streamedSources = parsed.sources;
+          }
           if (parsed.chunk) {
             lastGeneratedText += parsed.chunk;
             if (isChat) {
-              renderChatThread(lastGeneratedText);
+              renderChatThread(lastGeneratedText, streamedSources);
             } else {
               outputBox.innerHTML = renderMarkdown(lastGeneratedText);
               outputBox.scrollTop = outputBox.scrollHeight;
@@ -1034,7 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (isChat) {
-        chatMessages.push({ role: 'assistant', text: lastGeneratedText.trim() });
+        chatMessages.push({ role: 'assistant', text: lastGeneratedText.trim(), sources: streamedSources });
         renderChatThread();
       } else {
         draftVersions.push({ text: lastGeneratedText.trim(), feature: currentFeature });
@@ -1048,6 +1118,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (exportMdBtn) exportMdBtn.disabled = false;
       if (exportPdfBtn) exportPdfBtn.disabled = false;
       if (readAloudBtn) readAloudBtn.disabled = false;
+      if (toggleDiffBtn) toggleDiffBtn.disabled = currentFeature !== 'code';
+      if (toggleSandboxBtn) toggleSandboxBtn.disabled = currentFeature !== 'code';
       saveStatusText.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Saved to your history.';
       if (streamCompleted) {
         showToast('Response generated and saved!');
@@ -1116,95 +1188,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Voice Input (Speech-to-Text)
-  if (voiceInputBtn) {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let isListening = false;
-
-    voiceInputBtn.addEventListener('click', () => {
-      if (!SpeechRecognition) {
-        return showToast('Voice input is not supported in this browser.', 'warning');
-      }
-
-      if (isListening && recognition) {
-        recognition.stop();
-        return;
-      }
-
-      recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.lang = 'en-US';
-
-      const baseText = inputEl.value.trim();
-
-      recognition.onstart = () => {
-        isListening = true;
-        voiceInputBtn.classList.remove('btn-outline-wizzy');
-        voiceInputBtn.classList.add('btn-danger');
-        voiceInputBtn.innerHTML = '<i class="bi bi-mic-fill"></i>';
-        showToast('Listening... speak your prompt.');
-      };
-
-      recognition.onresult = (event) => {
-        const transcript = Array.from(event.results)
-          .map((r) => r[0].transcript)
-          .join(' ')
-          .trim();
-        if (transcript) {
-          inputEl.value = (baseText ? `${baseText} ${transcript}` : transcript).slice(0, 5000);
-          charCountEl.textContent = `${inputEl.value.length} / 5000`;
-        }
-      };
-
-      recognition.onerror = (event) => {
-        showToast(`Voice error: ${event.error}`, 'warning');
-      };
-
-      recognition.onend = () => {
-        isListening = false;
-        voiceInputBtn.classList.remove('btn-danger');
-        voiceInputBtn.classList.add('btn-outline-wizzy');
-        voiceInputBtn.innerHTML = '<i class="bi bi-mic"></i>';
-      };
-
-      recognition.start();
+  // Voice Input (Speech-to-Text) & Read Aloud (Text-to-Speech) via shared WizzyVoice
+  if (window.WizzyVoice) {
+    window.WizzyVoice.attachVoiceInput(voiceInputBtn, inputEl, {
+      maxLength: 5000,
+      onUpdate: (val) => {
+        if (charCountEl) charCountEl.textContent = `${val.length} / 5000`;
+      },
     });
-  }
-
-  // Read Aloud (Text-to-Speech)
-  if (readAloudBtn) {
-    let isSpeaking = false;
-
-    readAloudBtn.addEventListener('click', () => {
-      if (!window.speechSynthesis) {
-        return showToast('Text-to-Speech is not supported in this browser.', 'warning');
-      }
-
-      if (isSpeaking) {
-        window.speechSynthesis.cancel();
-        isSpeaking = false;
-        readAloudBtn.innerHTML = '<i class="bi bi-volume-up"></i>';
-        return;
-      }
-
-      if (!lastGeneratedText) return;
-      const plainText = lastGeneratedText.replace(/[#*`>_~]/g, '');
-      const utterance = new SpeechSynthesisUtterance(plainText);
-      utterance.onend = () => {
-        isSpeaking = false;
-        readAloudBtn.innerHTML = '<i class="bi bi-volume-up"></i>';
-      };
-      utterance.onerror = () => {
-        isSpeaking = false;
-        readAloudBtn.innerHTML = '<i class="bi bi-volume-up"></i>';
-      };
-
-      isSpeaking = true;
-      readAloudBtn.innerHTML = '<i class="bi bi-stop-circle"></i>';
-      window.speechSynthesis.speak(utterance);
-    });
+    window.WizzyVoice.attachReadAloud(readAloudBtn, () => lastGeneratedText);
   }
 
   async function loadDailyQuota() {
@@ -1420,6 +1412,254 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // --- Phase 2: Chat with Documents (PDF, DOCX, TXT) ---
+  const chatDocUploadBtn = document.getElementById('chatDocUploadBtn');
+  const chatDocFileInput = document.getElementById('chatDocFileInput');
+  const chatDocsList = document.getElementById('chatDocsList');
+  let indexedChatDocs = [];
+  const selectedChatDocIds = new Set();
+
+  async function loadChatDocuments() {
+    if (!chatDocsList) return;
+    try {
+      const data = await apiFetch('/documents');
+      indexedChatDocs = data.documents || [];
+      renderChatDocuments();
+    } catch {
+      // Ignore if not on chat page or offline
+    }
+  }
+
+  function renderChatDocuments() {
+    if (!chatDocsList) return;
+    if (indexedChatDocs.length === 0) {
+      chatDocsList.innerHTML = 'No documents indexed yet.';
+      return;
+    }
+    chatDocsList.innerHTML = indexedChatDocs
+      .map((doc) => {
+        const active = selectedChatDocIds.has(doc._id);
+        return `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border ${active ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 text-light-primary dark:text-dark-primary' : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest'}">
+            <button type="button" data-toggle-chat-doc="${escapeHtml(doc._id)}" class="inline-flex items-center gap-1" title="${doc.pageCount} page(s), ${doc.chunkCount} chunks">
+              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">${active ? 'check_box' : 'check_box_outline_blank'}</span>
+              <span class="max-w-[140px] truncate">${escapeHtml(doc.filename)}</span>
+            </button>
+            <button type="button" data-delete-chat-doc="${escapeHtml(doc._id)}" class="text-rose-500 hover:underline ml-0.5" title="Remove document">&times;</button>
+          </span>
+        `;
+      })
+      .join('');
+  }
+
+  chatDocUploadBtn?.addEventListener('click', () => chatDocFileInput?.click());
+  chatDocFileInput?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const origLabel = chatDocUploadBtn.innerHTML;
+    chatDocUploadBtn.disabled = true;
+    chatDocUploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Indexing...';
+    try {
+      const ext = (file.name.split('.').pop() || 'txt').toLowerCase();
+      let payload = { filename: file.name, fileType: ext };
+      if (ext === 'pdf' && window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const arrayBuf = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
+        const pages = [];
+        for (let i = 1; i <= Math.min(pdf.numPages, 30); i += 1) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const txt = content.items.map((item) => item.str).join(' ').trim();
+          if (txt) pages.push({ pageNumber: i, text: txt });
+        }
+        payload.pages = pages;
+      } else if (ext === 'docx' && window.mammoth) {
+        const arrayBuf = await file.arrayBuffer();
+        const result = await window.mammoth.extractRawText({ arrayBuffer: arrayBuf });
+        payload.text = (result.value || '').trim();
+      } else {
+        payload.text = (await file.text()).trim();
+      }
+
+      const res = await apiFetch('/documents', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.document?._id) {
+        selectedChatDocIds.add(res.document._id);
+      }
+      await loadChatDocuments();
+      showToast(`Indexed ${file.name} (${res.document?.chunkCount || 0} chunks).`);
+    } catch (err) {
+      showAlert('workspaceAlert', err.message || 'Failed to index document.');
+    } finally {
+      chatDocUploadBtn.disabled = false;
+      chatDocUploadBtn.innerHTML = origLabel;
+      chatDocFileInput.value = '';
+    }
+  });
+
+  chatDocsList?.addEventListener('click', async (e) => {
+    const toggleBtn = e.target.closest('[data-toggle-chat-doc]');
+    if (toggleBtn) {
+      const id = toggleBtn.dataset.toggleChatDoc;
+      if (selectedChatDocIds.has(id)) selectedChatDocIds.delete(id);
+      else selectedChatDocIds.add(id);
+      renderChatDocuments();
+      return;
+    }
+    const delBtn = e.target.closest('[data-delete-chat-doc]');
+    if (delBtn) {
+      const id = delBtn.dataset.deleteChatDoc;
+      try {
+        await apiFetch(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        selectedChatDocIds.delete(id);
+        await loadChatDocuments();
+        showToast('Document removed.');
+      } catch (err) {
+        showAlert('workspaceAlert', err.message || 'Failed to delete document.');
+      }
+    }
+  });
+
+  if (chatDocsList) loadChatDocuments();
+
+  // Sync AI Provider dropdown with saved preference & server status
+  const aiProviderSelect = document.getElementById('aiProviderSelect');
+  if (aiProviderSelect) {
+    aiProviderSelect.value = localStorage.getItem('wizzy_ai_provider') || 'auto';
+    aiProviderSelect.addEventListener('change', () => {
+      localStorage.setItem('wizzy_ai_provider', aiProviderSelect.value);
+    });
+    apiFetch('/ai/providers')
+      .then((data) => {
+        const map = new Map((data.providers || []).map((p) => [p.id, p]));
+        Array.from(aiProviderSelect.options).forEach((opt) => {
+          const info = map.get(opt.value);
+          if (info) {
+            opt.textContent = `${info.label}${info.configured ? ' ✓' : ''}`;
+          }
+        });
+      })
+      .catch(() => {});
+  }
+
   templateSearchInput?.addEventListener('input', renderTemplates);
   renderTemplates();
+
+  // --- Phase 1 Coding Studio Upgrades: Multi-file context, Diff view & Sandboxed Preview ---
+  function renderCodeContextList() {
+    if (!codeContextList) return;
+    if (codeContextFiles.length === 0) {
+      codeContextList.innerHTML = 'No extra context files attached.';
+      return;
+    }
+    codeContextList.innerHTML = codeContextFiles
+      .map(
+        (f, idx) => `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="font-mono">${escapeHtml(f.name)}</span>
+            <button type="button" data-remove-code-file="${idx}" class="text-rose-500 hover:underline">&times;</button>
+          </span>
+        `
+      )
+      .join('');
+  }
+
+  addCodeFileBtn?.addEventListener('click', () => codeContextFilesInput?.click());
+  codeContextFilesInput?.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 5);
+    for (const file of files) {
+      try {
+        const content = (await file.text()).slice(0, 2500);
+        if (!codeContextFiles.some((f) => f.name === file.name)) {
+          codeContextFiles.push({ name: file.name, content });
+        }
+      } catch {
+        // Skip unreadable file
+      }
+    }
+    codeContextFilesInput.value = '';
+    renderCodeContextList();
+  });
+
+  codeContextList?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-code-file]');
+    if (!btn) return;
+    codeContextFiles.splice(Number(btn.dataset.removeCodeFile), 1);
+    renderCodeContextList();
+  });
+
+  function extractCodeBlocks(md) {
+    const blocks = [];
+    const regex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+    let m;
+    while ((m = regex.exec(String(md || ''))) !== null) {
+      blocks.push({ lang: (m[1] || '').toLowerCase(), code: m[2].trim() });
+    }
+    return blocks;
+  }
+
+  toggleDiffBtn?.addEventListener('click', () => {
+    if (!codeDiffPanel) return;
+    const isHidden = codeDiffPanel.classList.contains('d-none');
+    codeSandboxPanel?.classList.add('d-none');
+    if (!isHidden) {
+      codeDiffPanel.classList.add('d-none');
+      return;
+    }
+
+    const sourceCode = (codeContextFiles[0]?.content || inputEl.value || '').trim();
+    const blocks = extractCodeBlocks(lastGeneratedText);
+    const targetCode = blocks[0]?.code || lastGeneratedText.trim();
+
+    const oldLines = sourceCode.split('\n');
+    const newLines = targetCode.split('\n');
+    const oldSet = new Set(oldLines);
+    const newSet = new Set(newLines);
+
+    const diffHtml = [
+      '<div class="pb-1 mb-1 border-b border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-sans text-light-on-surface-variant dark:text-dark-on-surface-variant">Line Diff (Input vs Generated Code)</div>',
+      ...oldLines
+        .filter((l) => !newSet.has(l))
+        .slice(0, 60)
+        .map((l) => `<div class="px-1.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 whitespace-pre-wrap">- ${escapeHtml(l)}</div>`),
+      ...newLines.slice(0, 120).map((l) => {
+        const added = !oldSet.has(l);
+        return `<div class="px-1.5 ${added ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'opacity-75'} whitespace-pre-wrap">${added ? '+' : ' '} ${escapeHtml(l)}</div>`;
+      }),
+    ].join('');
+
+    codeDiffPanel.innerHTML = diffHtml;
+    codeDiffPanel.classList.remove('d-none');
+  });
+
+  toggleSandboxBtn?.addEventListener('click', () => {
+    if (!codeSandboxPanel || !codeSandboxFrame) return;
+    const isHidden = codeSandboxPanel.classList.contains('d-none');
+    codeDiffPanel?.classList.add('d-none');
+    if (!isHidden) {
+      codeSandboxPanel.classList.add('d-none');
+      return;
+    }
+
+    const blocks = extractCodeBlocks(lastGeneratedText);
+    const htmlBlock = blocks.find((b) => b.lang === 'html' || b.lang === 'htm')?.code || '';
+    const cssBlock = blocks.find((b) => b.lang === 'css')?.code || '';
+    const jsBlock = blocks.find((b) => ['js', 'javascript'].includes(b.lang))?.code || '';
+
+    let srcdoc = '';
+    if (htmlBlock && htmlBlock.toLowerCase().includes('<html')) {
+      srcdoc = htmlBlock;
+    } else if (htmlBlock || cssBlock || jsBlock) {
+      srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;padding:12px;}${cssBlock}</style></head><body>${htmlBlock}<script>${jsBlock}<\/script></body></html>`;
+    } else {
+      srcdoc = `<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;padding:16px;color:#555;">No HTML, CSS, or JavaScript code block was found in the response to preview.</body></html>`;
+    }
+
+    codeSandboxFrame.srcdoc = srcdoc;
+    codeSandboxPanel.classList.remove('d-none');
+  });
 });

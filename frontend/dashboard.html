@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
-  <script src="js/config.js?v=20261205agent"></script>
+  <script src="js/config.js?v=20261205allfree"></script>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
   <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
@@ -86,7 +86,18 @@
               <h3 class="text-title-md text-light-on-surface dark:text-dark-on-surface">AI Agents</h3>
               <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Plan, approve, and run multi-step workflows.</p>
             </a>
+            <a href="data-studio.html" class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest hover:border-light-primary dark:hover:border-dark-primary transition-colors">
+              <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary mb-2" aria-hidden="true">analytics</span>
+              <h3 class="text-title-md text-light-on-surface dark:text-dark-on-surface">Data Studio</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">Analyze CSV &amp; Excel files with charts &amp; AI.</p>
+            </a>
           </div>
+        </section>
+
+        <!-- Personalized Recommendations -->
+        <section id="recommendationsSection" class="d-none space-y-2.5">
+          <h2 class="text-label-md uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Recommended for you</h2>
+          <div id="dashboardRecommendations" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
         </section>
 
         <!-- Activity & Tool Breakdown -->
@@ -133,6 +144,6 @@
       window.Wizzy?.initAppShell('dashboard');
     });
   </script>
-  <script src="js/dashboard.js?v=20261204stitch"></script>
+  <script src="js/dashboard.js?v=20261205p2"></script>
 </body>
 </html>

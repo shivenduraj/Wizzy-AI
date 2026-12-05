@@ -194,4 +194,30 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
   }
+
+  async function loadRecommendations() {
+    const sec = document.getElementById('recommendationsSection');
+    const grid = document.getElementById('dashboardRecommendations');
+    if (!sec || !grid) return;
+    try {
+      const data = await apiFetch('/memory');
+      const recs = data.recommendations || [];
+      if (!recs.length) return;
+      sec.classList.remove('d-none');
+      grid.innerHTML = recs
+        .map(
+          (r) => `
+            <a href="${escapeHtml(r.href)}" class="p-3.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest hover:border-light-primary dark:hover:border-dark-primary transition-colors">
+              <h3 class="text-title-sm font-medium text-light-on-surface dark:text-dark-on-surface">${escapeHtml(r.title)}</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">${escapeHtml(r.description)}</p>
+            </a>
+          `
+        )
+        .join('');
+    } catch {
+      // Optional recommendations
+    }
+  }
+
+  loadRecommendations();
 });

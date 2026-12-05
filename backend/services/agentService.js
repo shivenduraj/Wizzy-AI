@@ -17,7 +17,10 @@ function emitTaskUpdate(task) {
   });
 }
 
-function parsePlannedSteps(rawText, goal, hasDoc) {
+const AGENT_ROLES = ['General', 'Researcher', 'Analyst', 'Writer', 'Coder', 'Reviewer'];
+const MAX_AGENT_STEPS = 6;
+
+function parsePlannedSteps(rawText, goal, hasDoc, collaborationMode = 'single') {
   try {
     const cleaned = String(rawText || '')
       .replace(/^```(?:json)?/im, '')
@@ -28,17 +31,68 @@ function parsePlannedSteps(rawText, goal, hasDoc) {
     const validTools = new Set(TOOL_DEFINITIONS.map((t) => t.name));
 
     if (Array.isArray(arr) && arr.length > 0) {
-      return arr.slice(0, 6).map((item, idx) => ({
+      return arr.slice(0, MAX_AGENT_STEPS).map((item, idx) => ({
         stepId: `step-${idx + 1}`,
         title: String(item.title || `Step ${idx + 1}`).slice(0, 180),
         tool: validTools.has(item.tool) ? item.tool : 'content_generate',
         input: String(item.input || goal).slice(0, 3500),
         status: 'Pending',
         requiresApproval: item.tool === 'save_to_workspace',
+        agentRole: AGENT_ROLES.includes(item.agentRole)
+          ? item.agentRole
+          : collaborationMode === 'multi'
+          ? ['Researcher', 'Analyst', 'Writer', 'Reviewer'][idx % 4]
+          : 'General',
+        handoffFrom: idx > 0 ? String(item.handoffFrom || '').slice(0, 60) : '',
       }));
     }
   } catch {
     // Fallback structured plan if LLM output is not valid JSON
+  }
+
+  if (collaborationMode === 'multi') {
+    return [
+      {
+        stepId: 'step-1',
+        title: hasDoc ? 'Analyze uploaded document context' : 'Research topic and gather sources',
+        tool: hasDoc ? 'document_summarize' : 'web_research',
+        input: goal,
+        status: 'Pending',
+        requiresApproval: false,
+        agentRole: 'Researcher',
+        handoffFrom: '',
+      },
+      {
+        stepId: 'step-2',
+        title: 'Extract key insights and structure',
+        tool: 'content_generate',
+        input: `Analyze the findings and outline core insights for: ${goal}`,
+        status: 'Pending',
+        requiresApproval: false,
+        agentRole: 'Analyst',
+        handoffFrom: 'Researcher',
+      },
+      {
+        stepId: 'step-3',
+        title: 'Draft comprehensive deliverable',
+        tool: 'content_generate',
+        input: `Write the complete, polished deliverable for: ${goal}`,
+        status: 'Pending',
+        requiresApproval: false,
+        agentRole: 'Writer',
+        handoffFrom: 'Analyst',
+      },
+      {
+        stepId: 'step-4',
+        title: 'Review accuracy, completeness & clarity',
+        tool: 'content_generate',
+        input: `Review and refine the draft for accuracy, edge cases, and clarity for: ${goal}`,
+        status: 'Pending',
+        requiresApproval: false,
+        agentRole: 'Reviewer',
+        handoffFrom: 'Writer',
+      },
+    ];
   }
 
   const fallback = [];
@@ -50,6 +104,7 @@ function parsePlannedSteps(rawText, goal, hasDoc) {
       input: goal,
       status: 'Pending',
       requiresApproval: false,
+      agentRole: 'General',
     });
   } else {
     fallback.push({
@@ -59,6 +114,7 @@ function parsePlannedSteps(rawText, goal, hasDoc) {
       input: goal,
       status: 'Pending',
       requiresApproval: false,
+      agentRole: 'General',
     });
   }
   fallback.push({
@@ -68,6 +124,7 @@ function parsePlannedSteps(rawText, goal, hasDoc) {
     input: `Create a thorough, well-structured response for: ${goal}`,
     status: 'Pending',
     requiresApproval: false,
+    agentRole: 'General',
   });
   return fallback;
 }
@@ -75,10 +132,15 @@ function parsePlannedSteps(rawText, goal, hasDoc) {
 /**
  * Generates an execution plan for a user goal and saves it in Awaiting Approval state.
  */
-async function createAgentPlan(user, goal, documentContext = '') {
+async function createAgentPlan(user, goal, documentContext = '', options = {}) {
+  const collaborationMode = options.collaborationMode === 'multi' ? 'multi' : 'single';
   const toolDesc = TOOL_DEFINITIONS.map((t) => `- ${t.name}: ${t.description}`).join('\n');
   const docNote = documentContext ? `\nUser also attached a document (${documentContext.length} chars). Include document_summarize as Step 1.` : '';
-  const plannerPrompt = `You are Wizzy AI Agent Planner. Break down the user's goal into 2 to 4 concrete sequential steps using ONLY these tools:\n${toolDesc}${docNote}\n\nReturn ONLY a JSON array of objects with keys: "title" (short action), "tool" (exact tool name), and "input" (specific prompt/query for that tool).\n\nUser Goal: ${goal}`;
+  const multiNote =
+    collaborationMode === 'multi'
+      ? '\nAssign each step a specialized "agentRole" from ["Researcher", "Analyst", "Writer", "Coder", "Reviewer"] and "handoffFrom" naming the prior role.'
+      : '';
+  const plannerPrompt = `You are Wizzy AI Agent Planner. Break down the user's goal into ${collaborationMode === 'multi' ? '3 to 5' : '2 to 4'} concrete sequential steps (max ${MAX_AGENT_STEPS}) using ONLY these tools:\n${toolDesc}${docNote}${multiNote}\n\nReturn ONLY a JSON array of objects with keys: "title" (short action), "tool" (exact tool name), "input" (specific prompt/query for that tool)${collaborationMode === 'multi' ? ', "agentRole", and "handoffFrom"' : ''}.\n\nUser Goal: ${goal}`;
 
   let rawPlan = '';
   try {
@@ -87,14 +149,21 @@ async function createAgentPlan(user, goal, documentContext = '') {
     rawPlan = '';
   }
 
-  const steps = parsePlannedSteps(rawPlan, goal, Boolean(documentContext));
+  const steps = parsePlannedSteps(rawPlan, goal, Boolean(documentContext), collaborationMode);
   const task = await AgentTask.create({
     userId: user._id,
     goal: goal.trim(),
     documentContext: (documentContext || '').slice(0, 15000),
+    collaborationMode,
+    maxSteps: MAX_AGENT_STEPS,
     status: 'Awaiting Approval',
     steps,
-    logs: [{ level: 'info', message: `Created ${steps.length}-step execution plan. Awaiting user approval.` }],
+    logs: [
+      {
+        level: 'info',
+        message: `Created ${steps.length}-step ${collaborationMode === 'multi' ? 'multi-agent ' : ''}execution plan. Awaiting user approval.`,
+      },
+    ],
   });
 
   return task;

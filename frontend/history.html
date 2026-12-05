@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
-  <script src="js/config.js?v=20261205agent"></script>
+  <script src="js/config.js?v=20261205allfree"></script>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
   <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
@@ -34,7 +34,12 @@
               <option value="all">All Features</option>
               <option value="AI Text Generation">AI Text Generation</option>
               <option value="AI Chat">AI Chat</option>
+              <option value="Image Generation">Image Generation</option>
               <option value="Image Analysis">Image Analysis</option>
+              <option value="AI Agents">AI Agents</option>
+              <option value="Data Studio">Data Studio</option>
+              <option value="Slides Studio">Slides Studio</option>
+              <option value="Workflows">Workflows</option>
               <option value="Code Assistant">Code Assistant</option>
               <option value="Text Summarization">Text Summarization</option>
               <option value="Content Rewriting">Content Rewriting</option>
@@ -45,11 +50,26 @@
             <select id="tagFilter" class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-body-sm">
               <option value="all">All Tags</option>
             </select>
-            <input type="search" id="searchInput" placeholder="Search history..." class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-body-sm w-full sm:w-48" />
+            <div class="flex items-center gap-1 w-full sm:w-auto">
+              <input type="search" id="searchInput" placeholder="Search history..." class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-body-sm w-full sm:w-48" />
+              <button type="button" id="historyVoiceSearchBtn" title="Voice search history" class="px-2.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
+              </button>
+            </div>
           </div>
         </div>
 
         <div id="historyAlert"></div>
+
+        <!-- History Category Tabs -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="tabHistText" class="px-3.5 py-1.5 rounded text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">AI Generations</button>
+          <button type="button" id="tabHistImages" class="px-3.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface">Generated Images</button>
+          <button type="button" id="tabHistAgents" class="px-3.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface">Agent Tasks</button>
+          <button type="button" id="tabHistData" class="px-3.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface">Data Analyses</button>
+          <button type="button" id="tabHistSlides" class="px-3.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface">Presentations</button>
+          <button type="button" id="tabHistWorkflows" class="px-3.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface">Workflows</button>
+        </div>
 
         <!-- Bulk Actions & Export Toolbar -->
         <div id="historyToolbar" class="p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-wrap items-center justify-between gap-3">
@@ -76,6 +96,12 @@
             Loading your history...
           </div>
         </div>
+
+        <div id="imageHistoryGrid" class="d-none grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="agentHistoryGrid" class="d-none grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="dataHistoryGrid" class="d-none grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="slidesHistoryGrid" class="d-none grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="workflowsHistoryGrid" class="d-none grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
     </main>
   </div>
@@ -100,8 +126,15 @@
           <h4 class="font-mono text-mono-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">AI Response</h4>
           <div id="modalOutput" class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md"></div>
         </div>
+        <div id="modalSourcesWrap" class="d-none">
+          <h4 class="font-mono text-mono-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">Cited Sources</h4>
+          <div id="modalSources" class="flex flex-wrap gap-1.5"></div>
+        </div>
       </div>
       <div class="flex flex-wrap justify-end gap-2 px-5 py-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button type="button" id="modalReadAloudBtn" title="Read response aloud" class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>Read Aloud
+        </button>
         <button type="button" id="modalShareBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Share Link</button>
         <button type="button" id="modalRerunBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Re-run in Studio</button>
         <button type="button" id="modalCopyBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Copy Response</button>
@@ -142,6 +175,7 @@
       window.Wizzy?.initAppShell('history');
     });
   </script>
-  <script src="js/history.js?v=20261204cards"></script>
+  <script src="js/voice.js?v=20261205p1"></script>
+  <script src="js/history.js?v=20261205hist3"></script>
 </body>
 </html>

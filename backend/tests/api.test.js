@@ -1200,7 +1200,8 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
       });
 
     try {
-      const cbRes = await request(app).get('/api/auth/google/callback?code=testcode');
+      const oauthState = jwt.sign({ oauthState: true }, process.env.JWT_SECRET, { expiresIn: '10m' });
+      const cbRes = await request(app).get(`/api/auth/google/callback?code=testcode&state=${encodeURIComponent(oauthState)}`);
       expect(cbRes.status).toBe(302);
       expect(cbRes.headers.location).toContain('oauth_token=');
     } finally {
@@ -1377,6 +1378,615 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
         .delete(`/api/agents/${taskId}`)
         .set('Authorization', `Bearer ${agentToken}`);
       expect(delRes.status).toBe(200);
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
+  // 40. Research Mode chat streams citations and persists sources in ChatThread & AIHistory
+  test('40. Research Mode chat streams cited sources and saves them to ChatThread', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Research User', email: 'research@example.com', password: 'password123' });
+    const token = reg.body.token;
+
+    const origFetch = global.fetch;
+    const encoder = new TextEncoder();
+    const ssePayload = 'data: {"candidates":[{"content":{"parts":[{"text":"REST uses stateless HTTP [1]."}]}}]}\n\n';
+    const mockStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(ssePayload));
+        controller.close();
+      },
+    });
+
+    global.fetch = jest.fn(async (url) => {
+      const s = String(url);
+      if (s.includes('api.duckduckgo.com')) {
+        return {
+          ok: true,
+          json: async () => ({
+            Heading: 'REST',
+            AbstractText: 'Representational state transfer is an architectural style.',
+            AbstractURL: 'https://en.wikipedia.org/wiki/REST',
+          }),
+        };
+      }
+      if (s.includes('en.wikipedia.org')) {
+        return { ok: true, json: async () => ['REST', [], [], []] };
+      }
+      if (s.includes('html.duckduckgo.com')) {
+        return { ok: true, text: async () => '' };
+      }
+      return { ok: true, body: mockStream };
+    });
+
+    try {
+      const res = await request(app)
+        .post('/api/ai/chat/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          messages: [{ role: 'user', text: 'What is REST?' }],
+          researchMode: true,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.text).toContain('"sources":[');
+      expect(res.text).toContain('https://en.wikipedia.org/wiki/REST');
+      expect(res.text).toContain('"chunk":"REST uses stateless HTTP [1]."');
+
+      const threadsRes = await request(app)
+        .get('/api/chats')
+        .set('Authorization', `Bearer ${token}`);
+      expect(threadsRes.status).toBe(200);
+      const threadId = threadsRes.body.threads[0]._id;
+
+      const threadDetail = await request(app)
+        .get(`/api/chats/${threadId}`)
+        .set('Authorization', `Bearer ${token}`);
+      expect(threadDetail.status).toBe(200);
+      const assistantMsg = threadDetail.body.thread.messages.find((m) => m.role === 'assistant');
+      expect(Array.isArray(assistantMsg.sources)).toBe(true);
+      expect(assistantMsg.sources.length).toBeGreaterThanOrEqual(1);
+      expect(assistantMsg.sources[0].url).toBe('https://en.wikipedia.org/wiki/REST');
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
+  // 41. Coding Studio forwards codeTask (tests/review/debug/explain) into AI prompt
+  test('41. Coding Studio forwards codeTask into AI prompt', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Coder User', email: 'coder@example.com', password: 'password123' });
+    const token = reg.body.token;
+
+    const origFetch = global.fetch;
+    let capturedPrompt = '';
+    const encoder = new TextEncoder();
+    const mockStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode('data: {"candidates":[{"content":{"parts":[{"text":"```js\\ntest(\\"adds\\", () => {});\\n```"}]}}]}\n\n')
+        );
+        controller.close();
+      },
+    });
+
+    global.fetch = jest.fn(async (_url, opts) => {
+      const body = JSON.parse(opts.body);
+      capturedPrompt = body.contents[0].parts[0].text;
+      return { ok: true, body: mockStream };
+    });
+
+    try {
+      const res = await request(app)
+        .post('/api/ai/stream')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          feature: 'code',
+          text: 'function add(a, b) { return a + b; }',
+          codeLanguage: 'JavaScript',
+          codeTask: 'tests',
+        });
+
+      expect(res.status).toBe(200);
+      expect(capturedPrompt).toContain('unit tests');
+      expect(capturedPrompt).toContain('JavaScript');
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
+  // 42. Chat with Documents indexes pages, retrieves chunks with page citations, and enforces ownership
+  test('42. Chat with Documents indexes pages, retrieves page citations, and enforces ownership', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Doc User', email: 'docuser@example.com', password: 'password123' });
+    const docToken = reg.body.token;
+
+    const regOther = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Other Doc User', email: 'docother@example.com', password: 'password123' });
+    const otherToken = regOther.body.token;
+
+    const uploadRes = await request(app)
+      .post('/api/documents')
+      .set('Authorization', `Bearer ${docToken}`)
+      .send({
+        filename: 'guide.pdf',
+        fileType: 'pdf',
+        pages: [
+          { pageNumber: 1, text: 'Welcome to the Wizzy AI user handbook.' },
+          { pageNumber: 2, text: 'Rate limits allow 40 requests per day for standard accounts.' },
+        ],
+      });
+    expect(uploadRes.status).toBe(201);
+    expect(uploadRes.body.document.chunkCount).toBe(2);
+    const docId = uploadRes.body.document._id;
+
+    // Ownership isolation
+    const listOther = await request(app)
+      .get('/api/documents')
+      .set('Authorization', `Bearer ${otherToken}`);
+    expect(listOther.body.documents.length).toBe(0);
+
+    const delOther = await request(app)
+      .delete(`/api/documents/${docId}`)
+      .set('Authorization', `Bearer ${otherToken}`);
+    expect(delOther.status).toBe(404);
+
+    // Chat grounded in document
+    const origFetch = global.fetch;
+    const encoder = new TextEncoder();
+    const mockStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode('data: {"candidates":[{"content":{"parts":[{"text":"Standard accounts get 40 requests per day [1]."}]}}]}\n\n')
+        );
+        controller.close();
+      },
+    });
+    global.fetch = jest.fn(async () => ({ ok: true, body: mockStream }));
+
+    try {
+      const chatRes = await request(app)
+        .post('/api/ai/chat/stream')
+        .set('Authorization', `Bearer ${docToken}`)
+        .send({
+          messages: [{ role: 'user', text: 'What is the daily rate limit?' }],
+          documentIds: [docId],
+        });
+      expect(chatRes.status).toBe(200);
+      expect(chatRes.text).toContain('guide.pdf (p.2)');
+    } finally {
+      global.fetch = origFetch;
+    }
+
+    const delOwner = await request(app)
+      .delete(`/api/documents/${docId}`)
+      .set('Authorization', `Bearer ${docToken}`);
+    expect(delOwner.status).toBe(200);
+  });
+
+  // 43. Data Analysis Studio analyzes dataset statistics, saves insights, and enforces ownership
+  test('43. Data Analysis Studio analyzes dataset statistics and enforces ownership', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Data User', email: 'datauser@example.com', password: 'password123' });
+    const dataToken = reg.body.token;
+
+    const regOther = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Other Data User', email: 'dataother@example.com', password: 'password123' });
+    const otherToken = regOther.body.token;
+
+    const origFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: '## Insights\nRevenue grew 20% in Q2.' }] } }],
+      }),
+    }));
+
+    let analysisId;
+    try {
+      const res = await request(app)
+        .post('/api/data/analyze')
+        .set('Authorization', `Bearer ${dataToken}`)
+        .send({
+          filename: 'sales.csv',
+          rowCount: 120,
+          columnCount: 2,
+          columns: [
+            { name: 'Quarter', type: 'string', missingCount: 0, uniqueCount: 4 },
+            { name: 'Revenue', type: 'number', missingCount: 1, uniqueCount: 119, min: 100, max: 500, mean: 310 },
+          ],
+          sampleRows: [{ Quarter: 'Q1', Revenue: '100' }],
+        });
+      expect(res.status).toBe(201);
+      expect(res.body.analysis.insights).toContain('Revenue grew 20%');
+      analysisId = res.body.analysis._id;
+    } finally {
+      global.fetch = origFetch;
+    }
+
+    const otherDel = await request(app)
+      .delete(`/api/data/${analysisId}`)
+      .set('Authorization', `Bearer ${otherToken}`);
+    expect(otherDel.status).toBe(404);
+
+    const ownerDel = await request(app)
+      .delete(`/api/data/${analysisId}`)
+      .set('Authorization', `Bearer ${dataToken}`);
+    expect(ownerDel.status).toBe(200);
+  });
+
+  // 44. AI Memory blocks sensitive data, supports CRUD, and returns recommendations
+  test('44. AI Memory blocks sensitive credentials, supports CRUD, and returns recommendations', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Mem User', email: 'memuser@example.com', password: 'password123' });
+    const memToken = reg.body.token;
+
+    // Sensitive data guard
+    const badMem = await request(app)
+      .post('/api/memory')
+      .set('Authorization', `Bearer ${memToken}`)
+      .send({ fact: 'My OpenAI api_key is sk-1234567890abcdefghijklmno' });
+    expect(badMem.status).toBe(400);
+
+    const createRes = await request(app)
+      .post('/api/memory')
+      .set('Authorization', `Bearer ${memToken}`)
+      .send({ fact: 'I prefer TypeScript with strict types', category: 'preference' });
+    expect(createRes.status).toBe(201);
+    const memId = createRes.body.memory._id;
+
+    const listRes = await request(app)
+      .get('/api/memory')
+      .set('Authorization', `Bearer ${memToken}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.memories.length).toBe(1);
+    expect(Array.isArray(listRes.body.recommendations)).toBe(true);
+    expect(listRes.body.recommendations.length).toBeGreaterThanOrEqual(1);
+
+    const updateRes = await request(app)
+      .put(`/api/memory/${memId}`)
+      .set('Authorization', `Bearer ${memToken}`)
+      .send({ enabled: false });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.memory.enabled).toBe(false);
+
+    const delRes = await request(app)
+      .delete(`/api/memory/${memId}`)
+      .set('Authorization', `Bearer ${memToken}`);
+    expect(delRes.status).toBe(200);
+  });
+
+  // 45. AI Presentation Generator creates, edits, isolates by user, and deletes decks
+  test('45. AI Presentation Generator creates, edits, isolates by user, and deletes decks', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Slides User', email: 'slidesuser@example.com', password: 'password123' });
+    const slidesToken = reg.body.token;
+
+    const regOther = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Other Slides User', email: 'slidesother@example.com', password: 'password123' });
+    const otherToken = regOther.body.token;
+
+    const origFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    title: 'Wizzy AI Overview',
+                    slides: [
+                      { title: 'Introduction', bullets: ['Fast AI', 'Free Stack'], speakerNotes: 'Welcome.' },
+                      { title: 'Architecture', bullets: ['Node.js', 'MongoDB'], speakerNotes: 'Explain stack.' },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }));
+
+    let deckId;
+    try {
+      const genRes = await request(app)
+        .post('/api/presentations/generate')
+        .set('Authorization', `Bearer ${slidesToken}`)
+        .send({ topic: 'Wizzy AI Overview', slideCount: 4, theme: 'slate-dark' });
+      expect(genRes.status).toBe(201);
+      expect(genRes.body.presentation.title).toBe('Wizzy AI Overview');
+      expect(genRes.body.presentation.slides.length).toBe(2);
+      deckId = genRes.body.presentation._id;
+    } finally {
+      global.fetch = origFetch;
+    }
+
+    const otherPut = await request(app)
+      .put(`/api/presentations/${deckId}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({ title: 'Hacked' });
+    expect(otherPut.status).toBe(404);
+
+    const updateRes = await request(app)
+      .put(`/api/presentations/${deckId}`)
+      .set('Authorization', `Bearer ${slidesToken}`)
+      .send({ title: 'Wizzy AI v2' });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.presentation.title).toBe('Wizzy AI v2');
+
+    const delRes = await request(app)
+      .delete(`/api/presentations/${deckId}`)
+      .set('Authorization', `Bearer ${slidesToken}`);
+    expect(delRes.status).toBe(200);
+  });
+
+  // 46. Multi-Agent Collaboration assigns specialized roles and enforces step cap
+  test('46. Multi-Agent Collaboration assigns specialized roles and enforces step cap', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Multi Agent User', email: 'multiagent@example.com', password: 'password123' });
+    const token = reg.body.token;
+
+    const origFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify([
+                    { title: 'Gather facts', tool: 'web_research', input: 'Edge AI', agentRole: 'Researcher', handoffFrom: '' },
+                    { title: 'Analyze trends', tool: 'content_generate', input: 'Analyze Edge AI', agentRole: 'Analyst', handoffFrom: 'Researcher' },
+                    { title: 'Write brief', tool: 'content_generate', input: 'Write brief', agentRole: 'Writer', handoffFrom: 'Analyst' },
+                    { title: 'Review brief', tool: 'content_generate', input: 'Review brief', agentRole: 'Reviewer', handoffFrom: 'Writer' },
+                  ]),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }));
+
+    try {
+      const planRes = await request(app)
+        .post('/api/agents/plan')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ goal: 'Create an executive brief on Edge AI', collaborationMode: 'multi' });
+      expect(planRes.status).toBe(201);
+      expect(planRes.body.task.collaborationMode).toBe('multi');
+      expect(planRes.body.task.maxSteps).toBe(6);
+      expect(planRes.body.task.steps.map((s) => s.agentRole)).toEqual([
+        'Researcher',
+        'Analyst',
+        'Writer',
+        'Reviewer',
+      ]);
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
+  // 47. Visual Workflow Builder validates DAG cycles, compiles to AgentTask, and enforces ownership
+  test('47. Visual Workflow Builder rejects cycles, compiles DAG to AgentTask, and enforces ownership', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'WF User', email: 'wfuser@example.com', password: 'password123' });
+    const wfToken = reg.body.token;
+
+    const regOther = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Other WF User', email: 'wfother@example.com', password: 'password123' });
+    const otherToken = regOther.body.token;
+
+    // Cycle rejection
+    const cycleRes = await request(app)
+      .post('/api/workflows')
+      .set('Authorization', `Bearer ${wfToken}`)
+      .send({
+        name: 'Cyclic WF',
+        nodes: [
+          { id: 'n1', title: 'A', tool: 'calculate', input: '1+1', x: 10, y: 10 },
+          { id: 'n2', title: 'B', tool: 'calculate', input: '2+2', x: 200, y: 10 },
+        ],
+        edges: [
+          { from: 'n1', to: 'n2' },
+          { from: 'n2', to: 'n1' },
+        ],
+      });
+    expect(cycleRes.status).toBe(400);
+
+    // Valid DAG save
+    const saveRes = await request(app)
+      .post('/api/workflows')
+      .set('Authorization', `Bearer ${wfToken}`)
+      .send({
+        name: 'Calc Pipeline',
+        nodes: [
+          { id: 'n1', title: 'Step A', tool: 'calculate', agentRole: 'Analyst', input: '10 * 2', x: 10, y: 10 },
+          { id: 'n2', title: 'Step B', tool: 'calculate', agentRole: 'Reviewer', input: '20 + 5', x: 220, y: 10 },
+        ],
+        edges: [{ from: 'n1', to: 'n2' }],
+      });
+    expect(saveRes.status).toBe(201);
+    const wfId = saveRes.body.workflow._id;
+
+    // Ownership isolation
+    const otherDel = await request(app)
+      .delete(`/api/workflows/${wfId}`)
+      .set('Authorization', `Bearer ${otherToken}`);
+    expect(otherDel.status).toBe(404);
+
+    // Execute compiles to AgentTask
+    const origFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Final DAG result' }] } }],
+      }),
+    }));
+    try {
+      const execRes = await request(app)
+        .post(`/api/workflows/${wfId}/execute`)
+        .set('Authorization', `Bearer ${wfToken}`);
+      expect(execRes.status).toBe(201);
+      expect(execRes.body.task.goal).toContain('Calc Pipeline');
+      expect(execRes.body.task.steps.length).toBe(2);
+    } finally {
+      global.fetch = origFetch;
+    }
+
+    const delRes = await request(app)
+      .delete(`/api/workflows/${wfId}`)
+      .set('Authorization', `Bearer ${wfToken}`);
+    expect(delRes.status).toBe(200);
+  });
+
+  // 48. Workflow Scheduling validates cron, toggles state, runs now, and enforces ownership
+  test('48. Workflow Scheduling validates cron, runs now, and enforces user ownership', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Sched User', email: 'scheduser@example.com', password: 'password123' });
+    const schedToken = reg.body.token;
+
+    const regOther = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Other Sched User', email: 'schedother@example.com', password: 'password123' });
+    const otherToken = regOther.body.token;
+
+    // Reject every-minute cron
+    const badCron = await request(app)
+      .post('/api/schedules')
+      .set('Authorization', `Bearer ${schedToken}`)
+      .send({ name: 'Too Frequent', goal: 'Test', cronExpression: '* * * * *' });
+    expect(badCron.status).toBe(400);
+
+    const createRes = await request(app)
+      .post('/api/schedules')
+      .set('Authorization', `Bearer ${schedToken}`)
+      .send({
+        name: 'Daily Digest',
+        goal: 'Calculate 5 + 5',
+        cronExpression: '0 9 * * *',
+        timezone: 'Asia/Kolkata',
+      });
+    expect(createRes.status).toBe(201);
+    const schedId = createRes.body.schedule._id;
+
+    const otherDel = await request(app)
+      .delete(`/api/schedules/${schedId}`)
+      .set('Authorization', `Bearer ${otherToken}`);
+    expect(otherDel.status).toBe(404);
+
+    const toggleRes = await request(app)
+      .patch(`/api/schedules/${schedId}`)
+      .set('Authorization', `Bearer ${schedToken}`)
+      .send({ enabled: false });
+    expect(toggleRes.status).toBe(200);
+    expect(toggleRes.body.schedule.enabled).toBe(false);
+
+    const delRes = await request(app)
+      .delete(`/api/schedules/${schedId}`)
+      .set('Authorization', `Bearer ${schedToken}`);
+    expect(delRes.status).toBe(200);
+  });
+
+  // 49. Multi-provider AI endpoint lists providers and routes BYOK X-AI-Key requests
+  test('49. Multi-provider AI endpoint lists providers and routes Groq BYOK requests', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Prov User', email: 'provuser@example.com', password: 'password123' });
+    const provToken = reg.body.token;
+
+    const listRes = await request(app)
+      .get('/api/ai/providers')
+      .set('Authorization', `Bearer ${provToken}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.providers.some((p) => p.id === 'groq')).toBe(true);
+    expect(listRes.body.providers.some((p) => p.id === 'openrouter')).toBe(true);
+    expect(listRes.body.providers.some((p) => p.id === 'ollama')).toBe(true);
+
+    const origFetch = global.fetch;
+    let calledUrl = '';
+    let authHeader = '';
+    global.fetch = jest.fn(async (url, opts) => {
+      calledUrl = String(url);
+      authHeader = opts.headers.Authorization;
+      return {
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: 'Groq hello!' } }],
+        }),
+      };
+    });
+
+    try {
+      const genRes = await request(app)
+        .post('/api/ai/generate')
+        .set('Authorization', `Bearer ${provToken}`)
+        .set('X-AI-Key', 'gsk_test_byok_key')
+        .send({ text: 'Say hello', provider: 'groq' });
+      expect(genRes.status).toBe(200);
+      expect(calledUrl).toContain('api.groq.com');
+      expect(authHeader).toBe('Bearer gsk_test_byok_key');
+      expect(genRes.body.response).toBe('Groq hello!');
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
+  // 50. Request-scoped X-AI-Provider and X-AI-Key propagate across all tools (Slides & Agents)
+  test('50. X-AI-Provider and X-AI-Key headers propagate to Slides Studio and Agents', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'AllTools User', email: 'alltools@example.com', password: 'password123' });
+    const token = reg.body.token;
+
+    const origFetch = global.fetch;
+    const calledUrls = [];
+    global.fetch = jest.fn(async (url) => {
+      calledUrls.push(String(url));
+      return {
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: 'OpenRouter Deck',
+                  slides: [{ title: 'Slide 1', bullets: ['Free'], speakerNotes: 'Notes' }],
+                }),
+              },
+            },
+          ],
+        }),
+      };
+    });
+
+    try {
+      const slideRes = await request(app)
+        .post('/api/presentations/generate')
+        .set('Authorization', `Bearer ${token}`)
+        .set('X-AI-Provider', 'openrouter')
+        .set('X-AI-Key', 'sk-or-test-key')
+        .send({ topic: 'OpenRouter Test', slideCount: 3 });
+      expect(slideRes.status).toBe(201);
+      expect(calledUrls[0]).toContain('openrouter.ai');
     } finally {
       global.fetch = origFetch;
     }

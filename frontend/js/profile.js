@@ -271,4 +271,148 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   loadSessions();
+
+  // --- Phase 2: AI Memory Manager ---
+  const memoryForm = document.getElementById('memoryForm');
+  const memoryFactInput = document.getElementById('memoryFactInput');
+  const memoryCategorySelect = document.getElementById('memoryCategorySelect');
+  const memoryListEl = document.getElementById('memoryList');
+
+  async function loadMemories() {
+    if (!memoryListEl) return;
+    try {
+      const data = await apiFetch('/memory');
+      const items = data.memories || [];
+      if (!items.length) {
+        memoryListEl.innerHTML = '<p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No saved memories yet. Add a preference above.</p>';
+        return;
+      }
+      memoryListEl.innerHTML = items
+        .map(
+          (m) => `
+            <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <span class="px-1.5 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-[11px] uppercase">${escapeHtml(m.category)}</span>
+                  <span class="text-[11px] ${m.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-light-on-surface-variant'}">${m.enabled ? 'Active' : 'Paused'}</span>
+                </div>
+                <p class="text-body-sm ${m.enabled ? '' : 'opacity-60 line-through'}">${escapeHtml(m.fact)}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-toggle-mem="${escapeHtml(m._id)}" data-enabled="${m.enabled ? '1' : '0'}" class="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm">${m.enabled ? 'Pause' : 'Enable'}</button>
+                <button type="button" data-edit-mem="${escapeHtml(m._id)}" data-fact="${escapeHtml(m.fact)}" class="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm">Edit</button>
+                <button type="button" data-del-mem="${escapeHtml(m._id)}" class="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-error dark:text-dark-error">Delete</button>
+              </div>
+            </div>
+          `
+        )
+        .join('');
+    } catch (err) {
+      memoryListEl.innerHTML = `<p class="text-body-sm text-rose-500">${escapeHtml(err.message || 'Failed to load memories.')}</p>`;
+    }
+  }
+
+  memoryForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearAlert('memoryAlert');
+    const fact = (memoryFactInput?.value || '').trim();
+    if (!fact) return showAlert('memoryAlert', 'Please enter a preference or context fact.');
+    try {
+      await apiFetch('/memory', {
+        method: 'POST',
+        body: JSON.stringify({ fact, category: memoryCategorySelect?.value || 'preference' }),
+      });
+      memoryFactInput.value = '';
+      await loadMemories();
+      showToast('Memory saved!');
+    } catch (err) {
+      showAlert('memoryAlert', err.message || 'Failed to save memory.');
+    }
+  });
+
+  memoryListEl?.addEventListener('click', async (e) => {
+    const toggleBtn = e.target.closest('[data-toggle-mem]');
+    if (toggleBtn) {
+      const id = toggleBtn.dataset.toggleMem;
+      const nextEnabled = toggleBtn.dataset.enabled !== '1';
+      await apiFetch(`/memory/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ enabled: nextEnabled }),
+      });
+      await loadMemories();
+      return;
+    }
+    const editBtn = e.target.closest('[data-edit-mem]');
+    if (editBtn) {
+      const nextFact = prompt('Edit saved memory:', editBtn.dataset.fact || '');
+      if (nextFact === null || !nextFact.trim()) return;
+      try {
+        await apiFetch(`/memory/${encodeURIComponent(editBtn.dataset.editMem)}`, {
+          method: 'PUT',
+          body: JSON.stringify({ fact: nextFact.trim() }),
+        });
+        await loadMemories();
+        showToast('Memory updated!');
+      } catch (err) {
+        showAlert('memoryAlert', err.message || 'Failed to update memory.');
+      }
+      return;
+    }
+    const delBtn = e.target.closest('[data-del-mem]');
+    if (delBtn) {
+      await apiFetch(`/memory/${encodeURIComponent(delBtn.dataset.delMem)}`, { method: 'DELETE' });
+      await loadMemories();
+      showToast('Memory deleted.');
+    }
+  });
+
+  loadMemories();
+
+  // --- AI Provider & Personal API Key (BYOK in browser localStorage) ---
+  const byokForm = document.getElementById('byokForm');
+  const byokProviderSelect = document.getElementById('byokProviderSelect');
+  const byokApiKeyInput = document.getElementById('byokApiKeyInput');
+  const clearByokBtn = document.getElementById('clearByokBtn');
+  const byokStatusText = document.getElementById('byokStatusText');
+
+  async function initByokPanel() {
+    if (!byokProviderSelect) return;
+    byokProviderSelect.value = localStorage.getItem('wizzy_ai_provider') || 'auto';
+    const savedKey = localStorage.getItem('wizzy_ai_key') || '';
+    if (byokApiKeyInput && savedKey) byokApiKeyInput.value = savedKey;
+
+    try {
+      const data = await apiFetch('/ai/providers');
+      const readyNames = (data.providers || []).filter((p) => p.configured).map((p) => p.label);
+      if (byokStatusText) {
+        byokStatusText.textContent = readyNames.length
+          ? `Server-ready: ${readyNames.join(', ')}${savedKey ? ' • Personal key saved locally' : ''}`
+          : 'No server key configured; paste your free Gemini/Groq/OpenRouter key.';
+      }
+    } catch {
+      // Optional status lookup
+    }
+  }
+
+  byokForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const provider = byokProviderSelect?.value || 'auto';
+    const key = (byokApiKeyInput?.value || '').trim();
+    localStorage.setItem('wizzy_ai_provider', provider);
+    if (key) localStorage.setItem('wizzy_ai_key', key);
+    else localStorage.removeItem('wizzy_ai_key');
+    showToast('AI provider preference saved locally!');
+    initByokPanel();
+  });
+
+  clearByokBtn?.addEventListener('click', () => {
+    localStorage.removeItem('wizzy_ai_key');
+    localStorage.setItem('wizzy_ai_provider', 'auto');
+    if (byokApiKeyInput) byokApiKeyInput.value = '';
+    if (byokProviderSelect) byokProviderSelect.value = 'auto';
+    showToast('Personal API key cleared.');
+    initByokPanel();
+  });
+
+  initByokPanel();
 });

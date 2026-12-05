@@ -12,11 +12,12 @@ const {
   getHistoryStats,
 } = require('../controllers/historyController');
 const { protect } = require('../middleware/authMiddleware');
+const { authLimiter } = require('../middleware/rateLimitMiddleware');
 
 const router = express.Router();
 
-// Public read-only route for shared items
-router.get('/shared/:shareId', getSharedHistory);
+// Public read-only route for shared items (rate-limited)
+router.get('/shared/:shareId', authLimiter, getSharedHistory);
 
 router.use(protect);
 

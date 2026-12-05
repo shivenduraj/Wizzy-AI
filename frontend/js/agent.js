@@ -162,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">#${idx + 1}</span>
+                  ${step.agentRole && step.agentRole !== 'General' ? `<span class="px-2 py-0.5 rounded bg-light-primary/10 text-light-primary dark:text-dark-primary text-[11px] font-medium">${escapeHtml(step.agentRole)}</span>` : ''}
                   <span class="text-title-sm font-medium text-light-on-surface dark:text-dark-on-surface">${escapeHtml(step.title)}</span>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -336,9 +337,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const origHtml = createPlanBtn.innerHTML;
     createPlanBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Planning...';
     try {
+      const collaborationMode = document.getElementById('agentModeSelect')?.value || 'single';
       const data = await apiFetch('/agents/plan', {
         method: 'POST',
-        body: JSON.stringify({ goal, documentContext }),
+        body: JSON.stringify({ goal, documentContext, collaborationMode }),
       });
       renderActiveTask(data.task);
       loadTaskHistory();
@@ -395,6 +397,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   refreshHistoryBtn?.addEventListener('click', loadTaskHistory);
   window.addEventListener('beforeunload', closeLiveStream);
+
+  if (window.WizzyVoice) {
+    window.WizzyVoice.attachVoiceInput(document.getElementById('agentVoiceBtn'), goalInput, { maxLength: 3000 });
+    window.WizzyVoice.attachReadAloud(document.getElementById('agentReadAloudBtn'), () => activeTask?.finalOutput || '');
+  }
 
   loadTaskHistory();
 });

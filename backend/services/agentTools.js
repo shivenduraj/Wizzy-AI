@@ -12,64 +12,178 @@ const TOOL_DEFINITIONS = [
   { name: 'save_to_workspace', description: 'Save the compiled output into the user\'s Wizzy AI History workspace.' },
 ];
 
-async function runWebResearch(query) {
+function stripHtml(text) {
+  return String(text || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function sanitizeHttpUrl(rawUrl) {
+  try {
+    let target = String(rawUrl || '').trim();
+    if (!target) return '';
+    if (target.startsWith('//')) target = `https:${target}`;
+    const parsed = new URL(target);
+    if (parsed.hostname.includes('duckduckgo.com') && parsed.searchParams.has('uddg')) {
+      const unwrapped = parsed.searchParams.get('uddg');
+      if (unwrapped) {
+        const inner = new URL(unwrapped);
+        if (inner.protocol === 'http:' || inner.protocol === 'https:') return inner.toString();
+      }
+    }
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+async function searchWebWithCitations(query) {
   const q = String(query || '').trim().slice(0, 200);
   if (!q) throw new Error('Research query is empty.');
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
-  const findings = [];
+  const rawSources = [];
 
   try {
-    // 1. DuckDuckGo Instant Answer API
-    try {
-      const ddgRes = await fetch(
-        `https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`,
-        { signal: controller.signal }
-      );
-      if (ddgRes.ok) {
-        const ddg = await ddgRes.json();
-        if (ddg.AbstractText) {
-          findings.push(`Source (${ddg.AbstractSource || 'DuckDuckGo'}): ${ddg.AbstractText}`);
-        }
-        if (Array.isArray(ddg.RelatedTopics)) {
-          const topics = ddg.RelatedTopics.filter((t) => t.Text).slice(0, 3).map((t) => `- ${t.Text}`);
-          if (topics.length) findings.push(`Related findings:\n${topics.join('\n')}`);
-        }
-      }
-    } catch {
-      // Continue to Wikipedia fallback
-    }
+    const [ddgApiRes, wikiRes, ddgHtmlRes] = await Promise.allSettled([
+      fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`, {
+        signal: controller.signal,
+      }),
+      fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=3&format=json`, {
+        signal: controller.signal,
+      }),
+      fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WizzyAI/1.0)' },
+        signal: controller.signal,
+      }),
+    ]);
 
-    // 2. Wikipedia OpenSearch + Summary
-    try {
-      const wikiSearch = await fetch(
-        `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=2&format=json`,
-        { signal: controller.signal }
-      );
-      if (wikiSearch.ok) {
-        const [, titles, descriptions, urls] = await wikiSearch.json();
-        if (Array.isArray(titles) && titles.length > 0) {
+    // 1. Wikipedia OpenSearch
+    if (wikiRes.status === 'fulfilled' && wikiRes.value.ok) {
+      try {
+        const [, titles, descriptions, urls] = await wikiRes.value.json();
+        if (Array.isArray(titles)) {
           for (let i = 0; i < titles.length; i += 1) {
-            findings.push(`Wikipedia (${titles[i]}): ${descriptions?.[i] || ''} (${urls?.[i] || ''})`);
+            const url = sanitizeHttpUrl(urls?.[i]);
+            if (url) {
+              rawSources.push({
+                title: stripHtml(titles[i]) || 'Wikipedia',
+                url,
+                snippet: stripHtml(descriptions?.[i]) || `Wikipedia article on ${titles[i]}`,
+              });
+            }
           }
         }
+      } catch {
+        // Ignore parse failure
       }
-    } catch {
-      // Ignore if offline
     }
 
-    if (findings.length > 0) {
-      return findings.join('\n\n');
+    // 2. DuckDuckGo Instant Answer
+    if (ddgApiRes.status === 'fulfilled' && ddgApiRes.value.ok) {
+      try {
+        const ddg = await ddgApiRes.value.json();
+        if (ddg.AbstractText && ddg.AbstractURL) {
+          const url = sanitizeHttpUrl(ddg.AbstractURL);
+          if (url) {
+            rawSources.push({
+              title: stripHtml(ddg.Heading || ddg.AbstractSource || 'DuckDuckGo Summary'),
+              url,
+              snippet: stripHtml(ddg.AbstractText),
+            });
+          }
+        }
+        if (Array.isArray(ddg.RelatedTopics)) {
+          for (const t of ddg.RelatedTopics.slice(0, 3)) {
+            const url = sanitizeHttpUrl(t?.FirstURL);
+            if (url && t?.Text) {
+              rawSources.push({
+                title: stripHtml(t.Text).slice(0, 70),
+                url,
+                snippet: stripHtml(t.Text),
+              });
+            }
+          }
+        }
+      } catch {
+        // Ignore parse failure
+      }
     }
 
-    // Fallback: synthesize research brief via Gemini
-    return await generateAIResponse('Question Answering', `Provide a concise, factual research brief on: ${q}`, {
+    // 3. DuckDuckGo HTML Search
+    if (ddgHtmlRes.status === 'fulfilled' && ddgHtmlRes.value.ok) {
+      try {
+        const html = await ddgHtmlRes.value.text();
+        const linkRegex = /<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+        const snipRegex = /<a[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+        const links = [];
+        let m;
+        while ((m = linkRegex.exec(html)) !== null && links.length < 4) {
+          const url = sanitizeHttpUrl(m[1]);
+          const title = stripHtml(m[2]);
+          if (url && title) links.push({ url, title });
+        }
+        const snips = [];
+        while ((m = snipRegex.exec(html)) !== null && snips.length < 4) {
+          snips.push(stripHtml(m[1]));
+        }
+        links.forEach((l, idx) => {
+          rawSources.push({
+            title: l.title,
+            url: l.url,
+            snippet: snips[idx] || l.title,
+          });
+        });
+      } catch {
+        // Ignore HTML parse failure
+      }
+    }
+
+    const seen = new Set();
+    const sources = [];
+    for (const s of rawSources) {
+      if (!s.url || seen.has(s.url)) continue;
+      seen.add(s.url);
+      sources.push({
+        index: sources.length + 1,
+        title: s.title.slice(0, 140),
+        url: s.url,
+        snippet: s.snippet.slice(0, 360),
+      });
+      if (sources.length >= 6) break;
+    }
+
+    if (sources.length > 0) {
+      const lines = sources.map((s) => `[${s.index}] **${s.title}** — ${s.snippet}`);
+      const refs = sources.map((s) => `[${s.index}] [${s.title}](${s.url})`);
+      return {
+        sources,
+        summaryText: `${lines.join('\n\n')}\n\n### Sources\n${refs.join('\n')}`,
+      };
+    }
+
+    const fallback = await generateAIResponse('Question Answering', `Provide a concise, factual research brief on: ${q}`, {
       length: 'medium',
     });
+    return { sources: [], summaryText: fallback };
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function runWebResearch(query) {
+  const { summaryText } = await searchWebWithCitations(query);
+  return summaryText;
 }
 
 function runSafeCalculation(expr) {
@@ -150,4 +264,5 @@ async function executeTool(toolName, input, context) {
 module.exports = {
   TOOL_DEFINITIONS,
   executeTool,
+  searchWebWithCitations,
 };

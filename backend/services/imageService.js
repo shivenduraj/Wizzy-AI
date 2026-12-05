@@ -70,6 +70,28 @@ async function fetchPollinationsImage(styledPrompt, width, height, seed) {
   }
 }
 
+function isSafePublicHttpsUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || '').trim());
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '::1' ||
+      host.startsWith('127.') ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      host.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function fetchAiHordeImage(styledPrompt, width, height, seed) {
   const hordeW = align64(width, 384, 768);
   const hordeH = align64(height, 384, 768);
@@ -115,6 +137,9 @@ async function fetchAiHordeImage(styledPrompt, width, height, seed) {
     }
     if (statusData.done && Array.isArray(statusData.generations) && statusData.generations[0]?.img) {
       const imgUrl = statusData.generations[0].img;
+      if (!isSafePublicHttpsUrl(imgUrl)) {
+        throw new Error('Upstream image URL failed security validation.');
+      }
       const imgRes = await fetch(imgUrl);
       if (!imgRes.ok) {
         throw new Error(`Failed to download generated image (HTTP ${imgRes.status}).`);

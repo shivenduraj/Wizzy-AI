@@ -19,16 +19,16 @@ const router = express.Router();
 // SSE stream handles its own header/query JWT verification for EventSource compatibility
 router.get('/:id/stream', streamAgentTask);
 
-router.use(protect, aiLimiter);
+router.use(protect);
 
 router.get('/', listAgentTasks);
-router.post('/plan', dailyQuotaGuard, planGoal);
+router.post('/plan', aiLimiter, dailyQuotaGuard, planGoal);
 router.get('/:id', getAgentTask);
-router.post('/:id/approve', approveAgentTask);
+router.post('/:id/approve', aiLimiter, approveAgentTask);
 router.post('/:id/pause', pauseAgentTask);
 router.post('/:id/resume', resumeAgentTask);
 router.post('/:id/stop', stopAgentTask);
-router.post('/:id/retry', retryAgentTask);
+router.post('/:id/retry', aiLimiter, retryAgentTask);
 router.delete('/:id', deleteAgentTask);
 
 module.exports = router;

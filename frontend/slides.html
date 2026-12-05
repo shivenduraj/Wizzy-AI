@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Slides Studio — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261205p3" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="js/config.js?v=20261205allfree"></script>
+  <style>
+    @media print {
+      #app-sidebar, header, #slidesControlCol, #slidesHeaderActions, #savedDecksCard { display: none !important; }
+      .slide-card { break-inside: avoid; page-break-after: always; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 cq-workspace safe-pb">
+      <div class="max-w-[1360px] mx-auto space-y-5">
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">AI Presentation Generator</span>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-0.5">Slides Studio</h1>
+          </div>
+          <div id="slidesHeaderActions" class="flex flex-wrap items-center gap-2">
+            <select id="aiProviderSelect" aria-label="AI Provider" class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-sm"></select>
+            <button type="button" id="saveSlidesBtn" disabled class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">Save Edits</button>
+            <button type="button" id="exportPptxBtn" disabled class="px-3.5 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md disabled:opacity-40">Export PPTX</button>
+            <button type="button" id="exportSlidesPdfBtn" disabled class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">Export PDF</button>
+          </div>
+        </div>
+
+        <div id="slidesAlert"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div id="slidesControlCol" class="lg:col-span-4 space-y-5">
+            <form id="slidesGenForm" class="p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-4" novalidate>
+              <div>
+                <label for="slideTopicInput" class="block text-title-md mb-1.5">Presentation topic</label>
+                <textarea id="slideTopicInput" rows="3" maxlength="1500" placeholder="e.g., Q4 Product Roadmap & AI Architecture Overview" class="w-full p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md"></textarea>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="slideCountSelect" class="block text-label-sm mb-1">Slides</label>
+                  <select id="slideCountSelect" class="w-full px-2.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm">
+                    <option value="4">4 Slides</option>
+                    <option value="6" selected>6 Slides</option>
+                    <option value="8">8 Slides</option>
+                    <option value="10">10 Slides</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="slideThemeSelect" class="block text-label-sm mb-1">Theme</label>
+                  <select id="slideThemeSelect" class="w-full px-2.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm">
+                    <option value="clean-blue">Clean Blue</option>
+                    <option value="slate-dark">Slate Dark</option>
+                    <option value="emerald-minimal">Emerald Minimal</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label for="slideDocInput" class="block text-label-sm mb-1">Optional document (.txt, .md, .pdf)</label>
+                <input type="file" id="slideDocInput" accept=".txt,.md,.pdf" class="block w-full text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" />
+              </div>
+              <button type="submit" id="generateSlidesBtn" class="w-full py-2.5 px-4 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">slideshow</span>
+                Generate Presentation
+              </button>
+            </form>
+
+            <div id="savedDecksCard" class="p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-3">
+              <h2 class="text-title-md">Saved Presentations</h2>
+              <div id="savedDecksList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading decks...</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 space-y-4">
+            <div id="slidesEmptyState" class="p-10 rounded-lg border border-dashed border-light-outline-variant dark:border-dark-outline-variant text-center space-y-2">
+              <span class="material-symbols-outlined text-[36px] text-light-primary dark:text-dark-primary opacity-80" aria-hidden="true">slideshow</span>
+              <h2 class="text-title-md">No presentation loaded</h2>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md mx-auto">Enter a topic or upload a document to generate editable slides with speaker notes, PPTX export, and PDF export.</p>
+            </div>
+
+            <div id="slidesDeckHeader" class="d-none p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <label for="deckTitleInput" class="block text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">Presentation Title (Editable)</label>
+              <input type="text" id="deckTitleInput" maxlength="180" class="w-full px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-headline text-headline-sm" />
+            </div>
+
+            <div id="slidesPreviewGrid" class="space-y-4"></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/slides.js?v=20261205p3"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Wizzy?.initAppShell('slides');
+    });
+  </script>
+</body>
+</html>

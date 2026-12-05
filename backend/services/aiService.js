@@ -3,7 +3,38 @@
  * Supports Google Gemini API (default) and OpenAI API via native fetch with timeout handling.
  */
 
+const { AsyncLocalStorage } = require('async_hooks');
+
 const AI_TIMEOUT_MS = 15000;
+const aiRequestContext = new AsyncLocalStorage();
+
+function runWithAiContext(ctx, fn) {
+  return aiRequestContext.run(ctx || {}, fn);
+}
+
+function redactSecrets(text) {
+  return String(text || '').replace(
+    /\b(AIza[0-9A-Za-z\-_]{20,}|sk-[0-9A-Za-z\-_]{20,}|gsk_[0-9A-Za-z\-_]{20,}|ghp_[0-9A-Za-z]{20,})\b/g,
+    '[REDACTED_KEY]'
+  );
+}
+
+function getEffectiveOptions(options = {}) {
+  const store = aiRequestContext.getStore() || {};
+  return {
+    ...options,
+    provider: options.provider || store.provider || '',
+    apiKeyOverride: options.apiKeyOverride || store.apiKeyOverride || '',
+  };
+}
+
+function getFreeFallbackProviders(excludeProvider) {
+  const fallbacks = [];
+  if (excludeProvider !== 'groq' && process.env.GROQ_API_KEY) fallbacks.push('groq');
+  if (excludeProvider !== 'openrouter' && process.env.OPENROUTER_API_KEY) fallbacks.push('openrouter');
+  if (excludeProvider !== 'ollama' && process.env.OLLAMA_BASE_URL) fallbacks.push('ollama');
+  return fallbacks;
+}
 
 function buildPrompt(feature, text, options = {}) {
   let basePrompt;
@@ -33,7 +64,15 @@ function buildPrompt(feature, text, options = {}) {
         options.codeLanguage && options.codeLanguage !== 'Auto'
           ? ` Use ${options.codeLanguage} as the target programming language.`
           : '';
-      basePrompt = `You are an expert software engineer. Help with the following code or programming request clearly, using fenced code blocks (\`\`\`) for any code.${langNote}\n\n${text}`;
+      const taskMap = {
+        generate: 'Write clean, well-structured, production-ready code.',
+        explain: 'Explain how the code works step by step, including time/space complexity and key edge cases.',
+        debug: 'Identify the root cause of any bugs, explain why they happen, and provide the complete fixed code.',
+        review: 'Perform a senior-engineer code review covering correctness, security, edge cases, and maintainability, then suggest improvements.',
+        tests: 'Write comprehensive unit tests covering normal cases, edge cases, and error paths.',
+      };
+      const taskNote = taskMap[options.codeTask] || taskMap.generate;
+      basePrompt = `You are an expert software engineer. ${taskNote} Use fenced code blocks (\`\`\`) for any code.${langNote}\n\n${text}`;
       break;
     }
     default:
@@ -95,7 +134,7 @@ async function callGeminiOnce(prompt, model, apiKey) {
       throw err;
     }
 
-    return text.trim();
+    return redactSecrets(text.trim());
   } catch (err) {
     if (err.name === 'AbortError') {
       const timeoutErr = new Error('AI request timed out. Please try again.');
@@ -108,10 +147,10 @@ async function callGeminiOnce(prompt, model, apiKey) {
   }
 }
 
-async function callGemini(prompt) {
-  const apiKey = process.env.GEMINI_API_KEY;
+async function callGemini(prompt, apiKeyOverride = '') {
+  const apiKey = apiKeyOverride || process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    const err = new Error('GEMINI_API_KEY is not configured. Add it in .env or Settings → AI Provider.');
     err.statusCode = 503;
     throw err;
   }
@@ -142,41 +181,124 @@ async function callGemini(prompt) {
   throw lastError;
 }
 
-async function callOpenAI(prompt) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    const err = new Error('OPENAI_API_KEY is not configured on the server.');
+function getConfiguredProviders() {
+  return [
+    {
+      id: 'gemini',
+      label: 'Google Gemini (Free)',
+      configured: Boolean(process.env.GEMINI_API_KEY),
+      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+      requiresKey: true,
+    },
+    {
+      id: 'groq',
+      label: 'Groq (Free Llama 3.3)',
+      configured: Boolean(process.env.GROQ_API_KEY),
+      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      requiresKey: true,
+    },
+    {
+      id: 'openrouter',
+      label: 'OpenRouter (Free Models)',
+      configured: Boolean(process.env.OPENROUTER_API_KEY),
+      model: process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free',
+      requiresKey: true,
+    },
+    {
+      id: 'ollama',
+      label: 'Ollama (Local Free)',
+      configured: Boolean(process.env.OLLAMA_BASE_URL),
+      model: process.env.OLLAMA_MODEL || 'llama3.2',
+      requiresKey: false,
+    },
+    {
+      id: 'openai',
+      label: 'OpenAI',
+      configured: Boolean(process.env.OPENAI_API_KEY),
+      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      requiresKey: true,
+    },
+  ];
+}
+
+function resolveProvider(requested) {
+  const valid = ['gemini', 'groq', 'openrouter', 'ollama', 'openai'];
+  const clean = String(requested || '').trim().toLowerCase();
+  if (valid.includes(clean)) return clean;
+  return (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+}
+
+function getProviderConfig(provider, apiKeyOverride = '') {
+  const cleanKey = typeof apiKeyOverride === 'string' ? apiKeyOverride.trim() : '';
+  switch (provider) {
+    case 'groq':
+      return {
+        endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+        apiKey: cleanKey || process.env.GROQ_API_KEY,
+        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+        label: 'Groq',
+        requiresKey: true,
+      };
+    case 'openrouter':
+      return {
+        endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+        apiKey: cleanKey || process.env.OPENROUTER_API_KEY,
+        model: process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free',
+        label: 'OpenRouter',
+        requiresKey: true,
+        extraHeaders: { 'HTTP-Referer': process.env.FRONTEND_URL || 'http://localhost:5501', 'X-Title': 'Wizzy AI' },
+      };
+    case 'ollama':
+      return {
+        endpoint: `${(process.env.OLLAMA_BASE_URL || 'http://localhost:11434').replace(/\/+$/, '')}/v1/chat/completions`,
+        apiKey: cleanKey || 'ollama',
+        model: process.env.OLLAMA_MODEL || 'llama3.2',
+        label: 'Ollama',
+        requiresKey: false,
+      };
+    case 'openai':
+    default:
+      return {
+        endpoint: 'https://api.openai.com/v1/chat/completions',
+        apiKey: cleanKey || process.env.OPENAI_API_KEY,
+        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+        label: 'OpenAI',
+        requiresKey: true,
+      };
+  }
+}
+
+async function callOpenAICompatible(messages, provider, apiKeyOverride = '') {
+  const cfg = getProviderConfig(provider, apiKeyOverride);
+  if (cfg.requiresKey && !cfg.apiKey) {
+    const err = new Error(`${cfg.label} API key is not configured. Add it in .env or Settings → AI Provider.`);
     err.statusCode = 503;
     throw err;
   }
 
-  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
 
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await fetch(cfg.endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${cfg.apiKey}`,
+        ...(cfg.extraHeaders || {}),
       },
       body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: 'You are Wizzy AI, a helpful and concise assistant.' },
-          { role: 'user', content: prompt },
-        ],
+        model: cfg.model,
+        messages,
         temperature: 0.7,
-        max_tokens: 1500,
+        max_tokens: 2048,
       }),
       signal: controller.signal,
     });
 
     const data = await response.json().catch(() => ({}));
-
     if (!response.ok) {
-      const apiMsg = data?.error?.message || `OpenAI API returned status ${response.status}`;
+      const apiMsg = data?.error?.message || `${cfg.label} returned status ${response.status}`;
       const err = new Error(`AI provider error: ${apiMsg}`);
       err.statusCode = response.status >= 500 ? 502 : 400;
       throw err;
@@ -188,8 +310,7 @@ async function callOpenAI(prompt) {
       err.statusCode = 502;
       throw err;
     }
-
-    return text.trim();
+    return redactSecrets(text.trim());
   } catch (err) {
     if (err.name === 'AbortError') {
       const timeoutErr = new Error('AI request timed out. Please try again.');
@@ -202,14 +323,56 @@ async function callOpenAI(prompt) {
   }
 }
 
-async function generateAIResponse(feature, userInput, options = {}) {
-  const prompt = buildPrompt(feature, userInput, options);
-  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+async function callOpenAI(prompt, apiKeyOverride = '') {
+  return callOpenAICompatible(
+    [
+      { role: 'system', content: 'You are Wizzy AI, a helpful and concise assistant.' },
+      { role: 'user', content: prompt },
+    ],
+    'openai',
+    apiKeyOverride
+  );
+}
 
-  if (provider === 'openai') {
-    return callOpenAI(prompt);
+async function generateAIResponse(feature, userInput, options = {}) {
+  const eff = getEffectiveOptions(options);
+  const prompt = buildPrompt(feature, userInput, eff);
+  const provider = resolveProvider(eff.provider);
+
+  if (provider !== 'gemini') {
+    return callOpenAICompatible(
+      [
+        { role: 'system', content: 'You are Wizzy AI, a helpful and concise assistant.' },
+        { role: 'user', content: prompt },
+      ],
+      provider,
+      eff.apiKeyOverride
+    );
   }
-  return callGemini(prompt);
+
+  try {
+    return await callGemini(prompt, eff.apiKeyOverride);
+  } catch (err) {
+    const isExplicitGemini = String(eff.provider || '').toLowerCase() === 'gemini';
+    const isRetryable = err.upstreamStatus === 429 || err.upstreamStatus === 503 || err.statusCode === 503 || err.statusCode === 504;
+    if (!isExplicitGemini && isRetryable) {
+      for (const fb of getFreeFallbackProviders('gemini')) {
+        try {
+          return await callOpenAICompatible(
+            [
+              { role: 'system', content: 'You are Wizzy AI, a helpful and concise assistant.' },
+              { role: 'user', content: prompt },
+            ],
+            fb,
+            ''
+          );
+        } catch {
+          // Try next configured free provider
+        }
+      }
+    }
+    throw err;
+  }
 }
 
 async function streamGeminiOnce(contentsOrPrompt, model, apiKey, onChunk, systemInstruction = null) {
@@ -308,18 +471,26 @@ async function streamGeminiOnce(contentsOrPrompt, model, apiKey, onChunk, system
 }
 
 async function streamAIResponse(feature, userInput, options = {}, onChunk) {
-  const prompt = buildPrompt(feature, userInput, options);
-  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+  const eff = getEffectiveOptions(options);
+  const prompt = buildPrompt(feature, userInput, eff);
+  const provider = resolveProvider(eff.provider);
 
-  if (provider === 'openai') {
-    const fullText = await callOpenAI(prompt);
+  if (provider !== 'gemini') {
+    const fullText = await callOpenAICompatible(
+      [
+        { role: 'system', content: 'You are Wizzy AI, a helpful and concise assistant.' },
+        { role: 'user', content: prompt },
+      ],
+      provider,
+      eff.apiKeyOverride
+    );
     if (onChunk) onChunk(fullText);
     return fullText;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = eff.apiKeyOverride || process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    const err = new Error('GEMINI_API_KEY is not configured. Add it in .env or Settings → AI Provider.');
     err.statusCode = 503;
     throw err;
   }
@@ -350,18 +521,22 @@ async function streamAIResponse(feature, userInput, options = {}, onChunk) {
   throw lastError;
 }
 
-async function streamChatResponse(messages, onChunk) {
-  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
-  if (provider === 'openai') {
-    const lastUser = messages[messages.length - 1]?.text || '';
-    const fullText = await callOpenAI(lastUser);
+async function streamChatResponse(messages, onChunk, systemInstruction, options = {}) {
+  const eff = getEffectiveOptions(options);
+  const provider = resolveProvider(eff.provider);
+  if (provider !== 'gemini') {
+    const openAiMessages = [
+      { role: 'system', content: systemInstruction || 'You are Wizzy AI, a helpful, concise, and accurate assistant.' },
+      ...messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.text })),
+    ];
+    const fullText = await callOpenAICompatible(openAiMessages, provider, eff.apiKeyOverride);
     if (onChunk) onChunk(fullText);
     return fullText;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = eff.apiKeyOverride || process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    const err = new Error('GEMINI_API_KEY is not configured. Add it in .env or Settings → AI Provider.');
     err.statusCode = 503;
     throw err;
   }
@@ -385,7 +560,7 @@ async function streamChatResponse(messages, onChunk) {
         candidates[i],
         apiKey,
         onChunk,
-        'You are Wizzy AI, a helpful, concise, and accurate assistant.'
+        systemInstruction || 'You are Wizzy AI, a helpful, concise, and accurate assistant.'
       );
     } catch (err) {
       lastError = err;
@@ -484,14 +659,11 @@ async function analyzeImageWithAI(imageBase64, mimeType, promptText) {
 }
 
 async function enhancePromptWithAI(rawPrompt) {
-  const instruction =
+  return generateAIResponse(
+    'Question Answering',
     'Rewrite and enhance the following user prompt so it is clear, specific, and well-structured for an AI assistant. Return ONLY the improved prompt text with no extra commentary or quotes:\n\n' +
-    rawPrompt;
-  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
-  if (provider === 'openai') {
-    return callOpenAI(instruction);
-  }
-  return callGemini(instruction);
+      rawPrompt
+  );
 }
 
 module.exports = {
@@ -501,4 +673,7 @@ module.exports = {
   analyzeImageWithAI,
   enhancePromptWithAI,
   buildPrompt,
+  getConfiguredProviders,
+  redactSecrets,
+  runWithAiContext,
 };

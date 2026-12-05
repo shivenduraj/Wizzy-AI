@@ -52,6 +52,17 @@ const aiHistorySchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    sources: {
+      type: [
+        {
+          index: Number,
+          title: String,
+          url: String,
+          snippet: String,
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

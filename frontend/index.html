@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
-  <script src="js/config.js?v=20261205agent"></script>
+  <script src="js/config.js?v=20261205allfree"></script>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
   <div class="min-h-screen flex flex-col cq-workspace">
@@ -81,7 +81,7 @@
             </h1>
 
             <p class="text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl">
-              Wizzy AI brings multi-turn chat, structured content drafting, code assistance, vision image analysis, and searchable session history into one calm workspace.
+              Wizzy AI brings multi-turn chat with document RAG and citations, coding studio, AI image generation, autonomous multi-agent teams, CSV/Excel analytics, slide decks, voice AI, and visual workflow automation into one calm workspace.
             </p>
 
             <div class="flex flex-wrap items-center gap-4 pt-1">
@@ -99,19 +99,19 @@
           <aside aria-label="Platform specifications" class="lg:col-span-5 grid grid-cols-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
             <div class="py-3.5 pr-4 border-b border-r border-light-outline-variant dark:border-dark-outline-variant">
               <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Workspaces</span>
-              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Chat, Content, Image, Tools</span>
+              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Chat, Code, Image, Agents, Data, Slides, Workflows</span>
             </div>
             <div class="py-3.5 pl-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
               <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Models</span>
-              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Gemini AI · Vision &amp; Text</span>
+              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Gemini, Groq, OpenRouter, Ollama &amp; Image AI</span>
             </div>
             <div class="py-3.5 pr-4 border-b border-r border-light-outline-variant dark:border-dark-outline-variant">
               <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Security</span>
-              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">JWT revocation &amp; RBAC</span>
+              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">JWT, OAuth, BYOK &amp; RBAC</span>
             </div>
             <div class="py-3.5 pl-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
               <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">Archive</span>
-              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Searchable MongoDB history</span>
+              <span class="text-label-lg text-light-on-surface dark:text-dark-on-surface mt-0.5 block">Unified 6-Tab MongoDB History</span>
             </div>
           </aside>
         </div>
@@ -124,6 +124,9 @@
               <button type="button" role="tab" aria-selected="false" data-preview-tab="chat" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">AI Chat</button>
               <button type="button" role="tab" aria-selected="false" data-preview-tab="content" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Content Studio</button>
               <button type="button" role="tab" aria-selected="false" data-preview-tab="image" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Image Studio</button>
+              <button type="button" role="tab" aria-selected="false" data-preview-tab="agents" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">AI Agents</button>
+              <button type="button" role="tab" aria-selected="false" data-preview-tab="data" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Data &amp; Slides</button>
+              <button type="button" role="tab" aria-selected="false" data-preview-tab="workflows" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Workflows</button>
               <button type="button" role="tab" aria-selected="false" data-preview-tab="tools" class="px-3 py-1.5 rounded text-label-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">Explore Tools</button>
             </div>
             <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Interactive workspace preview</span>
@@ -156,33 +159,33 @@
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
               <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">chat_bubble_outline</span>
-              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Multi-Turn AI Chat</h3>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Real-time SSE streaming with persistent saved conversation threads stored in MongoDB.</p>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">AI Chat, Docs &amp; Research</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Multi-turn SSE streaming with PDF/DOCX/TXT RAG page citations, zero-key web research sources, and Voice AI (STT/TTS).</p>
             </div>
             <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
-              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">edit_note</span>
-              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Content &amp; Code Studio</h3>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Drafting, tone-aware rewriting, summarization, grammar, Q&amp;A, and 12+ language code debugging with A/B comparison.</p>
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">code</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Content &amp; Coding Studio</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Code generation, debugging, reviews, unit tests, multi-file context, line diffs, and sandboxed HTML/CSS/JS live preview.</p>
             </div>
             <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
-              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">image_search</span>
-              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Vision Image Studio</h3>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Multimodal image analysis for screenshots, diagrams, OCR text extraction, and UI critiques.</p>
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">image</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">AI Image Studio</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Text-to-image generation with styles, aspect ratios, variations, and gallery history alongside multimodal Vision analysis.</p>
             </div>
             <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
-              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">history</span>
-              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Searchable History &amp; Sharing</h3>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Filter by feature, tags, or favorites; export JSON/CSV/Markdown; or publish read-only share links.</p>
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">smart_toy</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Autonomous &amp; Multi-Agent Teams</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Plan → Approve → Execute workflows with Researcher, Analyst, Writer, Coder, and Reviewer roles plus live SSE progress.</p>
             </div>
             <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
-              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">tune</span>
-              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Personas, Templates &amp; Presets</h3>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Configure default system instructions, save custom presets, and launch curated prompt templates in one click.</p>
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">analytics</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Data &amp; Slides Studios</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Analyze CSV/Excel spreadsheets with Chart.js &amp; statistics, or generate editable slide decks with PPTX &amp; PDF export.</p>
             </div>
             <div class="p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
-              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">shield_lock</span>
-              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Security &amp; Admin Health</h3>
-              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">JWT token-version revocation, active session logs, per-user daily quotas, and an RBAC-protected Admin panel.</p>
+              <span class="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary mb-3" aria-hidden="true">account_tree</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-1.5">Workflows, Memory &amp; Multi-LLM</h3>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Drag-and-drop DAG builder, cron scheduling, user-controlled AI memory, and free Gemini/Groq/OpenRouter/Ollama switching.</p>
             </div>
           </div>
         </div>
@@ -311,10 +314,55 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
               <div class="p-6 rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span class="material-symbols-outlined text-[28px] block mb-1" aria-hidden="true">image</span>
-                Upload PNG, JPG, WEBP, or GIF for Gemini Vision inspection
+                Generate AI artwork with styles &amp; aspect ratios, or analyze images with Vision AI
               </div>
               <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm text-light-on-surface dark:text-dark-on-surface">
-                Extracts OCR text, explains architecture diagrams, and audits UI layouts in seconds.
+                Includes prompt enhancement, multi-variation gallery, one-click download, and OCR diagram inspection.
+              </div>
+            </div>
+          `,
+        },
+        agents: {
+          url: 'wizzy-ai-studio/agent',
+          html: `
+            <div class="space-y-2.5 text-body-sm">
+              <div class="flex items-center justify-between p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span><strong>#1 Researcher</strong> · web_research</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-label-sm">Completed</span>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span><strong>#2 Analyst → Writer → Reviewer</strong> · content_generate</span>
+                <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-700 dark:text-blue-300 text-label-sm">Live SSE</span>
+              </div>
+            </div>
+          `,
+        },
+        data: {
+          url: 'wizzy-ai-studio/data-and-slides',
+          html: `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-body-sm">
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">Data Studio</span>
+                <p class="mt-1.5">Parse CSV &amp; Excel files locally, inspect missing values &amp; stats, build Chart.js graphs, and generate AI insights.</p>
+              </div>
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">Slides Studio</span>
+                <p class="mt-1.5">Generate editable slide decks with speaker notes and export directly to PPTX or print-ready PDF.</p>
+              </div>
+            </div>
+          `,
+        },
+        workflows: {
+          url: 'wizzy-ai-studio/workflows',
+          html: `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-body-sm">
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">Visual DAG Canvas</span>
+                <p class="mt-1.5">Drag-and-drop nodes with cycle detection that compile straight into executable AgentTasks.</p>
+              </div>
+              <div class="p-3.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">Cron Scheduling</span>
+                <p class="mt-1.5">Timezone-aware recurring workflows with execution history and one-click Run Now controls.</p>
               </div>
             </div>
           `,
@@ -323,10 +371,10 @@
           url: 'wizzy-ai-studio/explore-tools',
           html: `
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-body-sm">
-              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Text Generation</div>
-              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Summarization</div>
-              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Code Assistant</div>
-              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Vision Analysis</div>
+              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Research &amp; RAG</div>
+              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Coding &amp; Diff</div>
+              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Image &amp; Slides</div>
+              <div class="p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant">Agents &amp; Data</div>
             </div>
           `,
         },

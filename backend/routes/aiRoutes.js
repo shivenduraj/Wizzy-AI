@@ -11,6 +11,7 @@ const {
   analyzeImage,
   enhancePrompt,
   getQuotaStatus,
+  getProviders,
 } = require('../controllers/aiController');
 const { protect } = require('../middleware/authMiddleware');
 const { aiLimiter, dailyQuotaGuard } = require('../middleware/rateLimitMiddleware');
@@ -20,6 +21,7 @@ const router = express.Router();
 router.use(protect, aiLimiter);
 
 router.get('/quota', getQuotaStatus);
+router.get('/providers', getProviders);
 router.post('/enhance-prompt', enhancePrompt);
 
 router.use(dailyQuotaGuard);
