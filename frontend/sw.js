@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wizzy-ai-v2';
+const CACHE_NAME = 'wizzy-ai-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -9,6 +9,7 @@ const SHELL_ASSETS = [
   '/chat.html',
   '/workspace.html',
   '/image-studio.html',
+  '/agent.html',
   '/tools.html',
   '/history.html',
   '/profile.html',

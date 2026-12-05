@@ -1208,4 +1208,177 @@ describe('Wizzy AI – Full Stack API Test Suite', () => {
       if (prevGSec === undefined) delete process.env.GOOGLE_CLIENT_SECRET; else process.env.GOOGLE_CLIENT_SECRET = prevGSec;
     }
   });
+
+  // 38. AI Image Studio generation, gallery listing, ownership & deletion
+  test('38. AI Image Studio generates, lists, isolates by user, and deletes images', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Image User', email: 'imguser@example.com', password: 'password123' });
+    const imgToken = reg.body.token;
+
+    const regOther = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Other Image User', email: 'imgother@example.com', password: 'password123' });
+    const otherToken = regOther.body.token;
+
+    // Validation check
+    const badRes = await request(app)
+      .post('/api/images/generate')
+      .set('Authorization', `Bearer ${imgToken}`)
+      .send({ prompt: '   ', style: 'minimal' });
+    expect(badRes.status).toBe(400);
+
+    // Mock Pollinations binary image fetch
+    const origFetch = global.fetch;
+    const fakeJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => 'image/jpeg' },
+      arrayBuffer: async () => fakeJpeg.buffer.slice(fakeJpeg.byteOffset, fakeJpeg.byteOffset + fakeJpeg.byteLength),
+    }));
+
+    let createdId;
+    try {
+      const genRes = await request(app)
+        .post('/api/images/generate')
+        .set('Authorization', `Bearer ${imgToken}`)
+        .send({
+          prompt: 'A minimal geometric studio desk',
+          style: 'minimal',
+          aspectRatio: '16:9',
+          quality: 'standard',
+          count: 1,
+        });
+      expect(genRes.status).toBe(201);
+      expect(Array.isArray(genRes.body.images)).toBe(true);
+      expect(genRes.body.images.length).toBe(1);
+      expect(genRes.body.images[0].imageDataUrl).toMatch(/^data:image\/jpeg;base64,/);
+      createdId = genRes.body.images[0]._id;
+    } finally {
+      global.fetch = origFetch;
+    }
+
+    const listRes = await request(app)
+      .get('/api/images')
+      .set('Authorization', `Bearer ${imgToken}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.images.some((i) => String(i._id) === String(createdId))).toBe(true);
+
+    // Ownership isolation
+    const otherDel = await request(app)
+      .delete(`/api/images/${createdId}`)
+      .set('Authorization', `Bearer ${otherToken}`);
+    expect(otherDel.status).toBe(404);
+
+    // Owner delete
+    const delRes = await request(app)
+      .delete(`/api/images/${createdId}`)
+      .set('Authorization', `Bearer ${imgToken}`);
+    expect(delRes.status).toBe(200);
+  });
+
+  // 39. AI Agent Workflow planning, approval, execution, controls & ownership
+  test('39. AI Agent Workflow plans, approves, executes, and enforces user ownership', async () => {
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Agent User', email: 'agentuser@example.com', password: 'password123' });
+    const agentToken = reg.body.token;
+
+    const regOther = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Other Agent User', email: 'agentother@example.com', password: 'password123' });
+    const otherToken = regOther.body.token;
+
+    // Validation check
+    const badPlan = await request(app)
+      .post('/api/agents/plan')
+      .set('Authorization', `Bearer ${agentToken}`)
+      .send({ goal: '' });
+    expect(badPlan.status).toBe(400);
+
+    const origFetch = global.fetch;
+    const geminiMock = (text) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text }] } }],
+      }),
+    });
+
+    try {
+      // Mock Gemini JSON plan response
+      global.fetch = jest.fn().mockResolvedValue(
+        geminiMock(
+          JSON.stringify({
+            steps: [
+              { title: 'Compute rate limit budget', tool: 'calculate', input: '50000 / 24' },
+              { title: 'Save summary to workspace', tool: 'save_to_workspace', input: 'API budget report' },
+            ],
+          })
+        )
+      );
+
+      const planRes = await request(app)
+        .post('/api/agents/plan')
+        .set('Authorization', `Bearer ${agentToken}`)
+        .send({ goal: 'Calculate hourly budget for 50000 daily requests and save report' });
+
+      expect(planRes.status).toBe(201);
+      expect(planRes.body.task.status).toBe('Awaiting Approval');
+      expect(planRes.body.task.steps.length).toBeGreaterThanOrEqual(1);
+      const taskId = planRes.body.task._id;
+
+      // Ownership isolation check
+      const otherGet = await request(app)
+        .get(`/api/agents/${taskId}`)
+        .set('Authorization', `Bearer ${otherToken}`);
+      expect(otherGet.status).toBe(404);
+
+      // Mock synthesis response for final output
+      global.fetch = jest.fn().mockResolvedValue(
+        geminiMock('## Final Deliverable\nHourly budget is 2,083.33 requests/hour.')
+      );
+
+      const approveRes = await request(app)
+        .post(`/api/agents/${taskId}/approve`)
+        .set('Authorization', `Bearer ${agentToken}`);
+      expect(approveRes.status).toBe(200);
+
+      // Poll briefly for async background execution to finish
+      let finalTask = approveRes.body.task;
+      for (let i = 0; i < 20 && finalTask.status === 'Running'; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        const checkRes = await request(app)
+          .get(`/api/agents/${taskId}`)
+          .set('Authorization', `Bearer ${agentToken}`);
+        finalTask = checkRes.body.task;
+      }
+      expect(finalTask.status).toBe('Completed');
+      expect(finalTask.finalOutput).toBeTruthy();
+
+      // Stop an awaiting plan & delete
+      global.fetch = jest.fn().mockResolvedValue(
+        geminiMock(JSON.stringify({ steps: [{ title: 'Step 1', tool: 'calculate', input: '2 + 2' }] }))
+      );
+      const plan2 = await request(app)
+        .post('/api/agents/plan')
+        .set('Authorization', `Bearer ${agentToken}`)
+        .send({ goal: 'Compute 2 + 2' });
+      const task2Id = plan2.body.task._id;
+
+      const stopRes = await request(app)
+        .post(`/api/agents/${task2Id}/stop`)
+        .set('Authorization', `Bearer ${agentToken}`);
+      expect(stopRes.status).toBe(200);
+      expect(stopRes.body.task.status).toBe('Stopped');
+
+      const delRes = await request(app)
+        .delete(`/api/agents/${taskId}`)
+        .set('Authorization', `Bearer ${agentToken}`);
+      expect(delRes.status).toBe(200);
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
 });
