@@ -1,6 +1,6 @@
-# Wizzy AI – Intelligent Full-Stack Generative AI Platform
+# Wizzy AI – Comprehensive Full-Stack AI Productivity Platform
 
-Wizzy AI is a production-ready, full-stack Generative AI web platform built with **HTML5, CSS3, JavaScript, Bootstrap 5**, **Node.js, Express.js**, **MongoDB & Mongoose**, **JWT Authentication (with server-side revocation & RBAC)**, and **Google Gemini / OpenAI APIs**.
+Wizzy AI is a full-stack AI productivity platform built with **HTML5, Tailwind CSS, Vanilla JavaScript**, **Node.js, Express.js**, **MongoDB & Mongoose**, **JWT + Google/GitHub OAuth**, and **free-tier AI & open-source services** (see [FREE_SERVICES.md](./FREE_SERVICES.md)).
 
 - **Live Frontend (Vercel):** https://wizzy-ai-studio.vercel.app
 - **Live Backend (Render):** https://wizzy-ai-backend.onrender.com
@@ -9,25 +9,16 @@ Wizzy AI is a production-ready, full-stack Generative AI web platform built with
 
 ## Key Features
 
-### AI Workspace & Capabilities
-- **9+ Specialized AI Modes:**
-  1. **AI Text Generation**
-  2. **Text Summarization**
-  3. **Content Rewriting** (with selectable target tone)
-  4. **Grammar Correction**
-  5. **Question Answering**
-  6. **Creative Content Generation**
-  7. **Code Assistant & Debugger** (12+ programming languages with syntax-styled code cards & one-click per-block copy)
-  8. **Multimodal Vision Image Analysis** (PNG, JPG, WEBP, GIF upload + prompt)
-  9. **Multi-Turn AI Chat** with **Persistent Saved Chat Threads** (`ChatThread`)
-- **Real-Time Streaming & Productivity:**
-  - Server-Sent Events (**SSE**) token streaming
-  - **A/B Side-by-Side Compare Mode**
-  - **AI Prompt Enhancer** (`POST /api/ai/enhance-prompt`)
-  - **Curated Prompt Templates Gallery** (8 categorized templates with search & one-click launch)
-  - **Custom Saved Presets** (`Preset`)
-  - **Default AI Persona / Custom Instructions** (profile-level system prompt applied automatically)
-  - **Output Language (16 languages) & Length Control**, **PDF/Document Upload** (`pdf.js`), **Voice Input**, and **Text-to-Speech**
+### AI Studios & Productivity Workspaces
+- **AI Chat (`chat.html`)**: Multi-turn SSE streaming, persistent threads (`ChatThread`), **Research Mode with Citations** (Wikipedia & DuckDuckGo zero-key search), **Chat with Documents** (PDF, DOCX, TXT chunking & page-cited RAG), and **Voice AI** (Web Speech API STT/TTS).
+- **Content & Coding Studio (`workspace.html`)**: Text Generation, Summarization, Rewriting, Grammar, Q&A, Creative Writing, plus **Upgraded Coding Studio** (`Generate`, `Explain`, `Debug`, `Code Review`, `Unit Tests`, multi-file context, line-by-line Diff view, and sandboxed HTML/CSS/JS preview).
+- **Image Studio (`image-studio.html`)**: Text-to-image generation with styles, aspect ratios, quality, variations, gallery history, plus Multimodal Vision Image Analysis.
+- **AI Agents & Multi-Agent Team (`agent.html`)**: Plan → Approve → Execute workflow engine with live SSE progress, Pause/Resume/Stop/Retry, and **Multi-Agent Collaboration** (`Researcher`, `Analyst`, `Writer`, `Coder`, `Reviewer`).
+- **Data Analysis Studio (`data-studio.html`)**: Local CSV & Excel parsing (`xlsx`), missing-value & numeric statistics, interactive `Chart.js` visualizations, AI insights, and saved analyses.
+- **Slides Studio (`slides.html`)**: AI Presentation Generator with editable slides, speaker notes, themes, **PPTX** export (`PptxGenJS`), and **PDF** print export.
+- **Visual Workflow Builder & Scheduling (`workflows.html`)**: Drag-and-drop DAG canvas compiling into `AgentTask`, cycle detection, and timezone-aware cron scheduling.
+- **AI Memory & Recommendations (`profile.html`, `dashboard.html`)**: User-controlled memory preferences (with sensitive-credential guard) and personalized tool recommendations.
+- **Unified Activity History (`history.html`)**: Tabbed archive for AI Generations, Generated Images, and Agent Tasks, with voice search, Read Aloud, tags, favorites, export, and public share links (`share.html`).
 
 ### Security, Quotas & Administration
 - **Authentication & Session Control:** `bcryptjs` password hashing, JWT authentication with server-side revocation (`tokenVersion`), Active Sessions & Login Activity Log, Logout All Devices, Forgot/Reset Password, and Self-Service Account Deletion.

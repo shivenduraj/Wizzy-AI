@@ -23,6 +23,12 @@ const agentStepSchema = new mongoose.Schema(
       default: 'Pending',
     },
     requiresApproval: { type: Boolean, default: false },
+    agentRole: {
+      type: String,
+      enum: ['General', 'Researcher', 'Analyst', 'Writer', 'Coder', 'Reviewer'],
+      default: 'General',
+    },
+    handoffFrom: { type: String, default: '', maxlength: 60 },
     output: { type: String, default: '' },
     error: { type: String, default: '' },
     startedAt: { type: Date },
@@ -58,6 +64,16 @@ const agentTaskSchema = new mongoose.Schema(
       type: String,
       default: '',
       maxlength: 15000,
+    },
+    collaborationMode: {
+      type: String,
+      enum: ['single', 'multi'],
+      default: 'single',
+    },
+    maxSteps: {
+      type: Number,
+      default: 6,
+      max: 8,
     },
     status: {
       type: String,

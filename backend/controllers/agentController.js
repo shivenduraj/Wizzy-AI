@@ -8,7 +8,7 @@ const { createAgentPlan, runAgentTask, emitTaskUpdate, agentEvents } = require('
  */
 async function planGoal(req, res, next) {
   try {
-    const { goal, documentContext = '' } = req.body || {};
+    const { goal, documentContext = '', collaborationMode = 'single' } = req.body || {};
     if (!goal || typeof goal !== 'string' || goal.trim().length === 0) {
       return res.status(400).json({ message: 'Agent goal is required.' });
     }
@@ -16,7 +16,12 @@ async function planGoal(req, res, next) {
       return res.status(400).json({ message: 'Agent goal cannot exceed 3000 characters.' });
     }
 
-    const task = await createAgentPlan(req.user, goal.trim(), typeof documentContext === 'string' ? documentContext : '');
+    const task = await createAgentPlan(
+      req.user,
+      goal.trim(),
+      typeof documentContext === 'string' ? documentContext : '',
+      { collaborationMode }
+    );
     return res.status(201).json({ task });
   } catch (err) {
     return next(err);

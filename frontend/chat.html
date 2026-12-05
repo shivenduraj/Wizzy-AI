@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
-  <script src="js/config.js?v=20261205agent"></script>
+  <script src="js/config.js?v=20261205allfree"></script>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
   <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
@@ -67,6 +67,17 @@
             </div>
           </div>
 
+          <!-- Chat with Documents (RAG) Bar -->
+          <div class="p-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="file" id="chatDocFileInput" class="hidden" accept=".pdf,.docx,.txt,.md" />
+              <button type="button" id="chatDocUploadBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>Upload PDF / DOCX / TXT
+              </button>
+              <div id="chatDocsList" class="flex flex-wrap items-center gap-1.5 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No documents indexed yet.</div>
+            </div>
+          </div>
+
           <div id="outputBox" class="min-h-[340px] max-h-[520px] overflow-y-auto p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface"></div>
 
           <!-- Hidden compatibility containers -->
@@ -79,8 +90,22 @@
 
           <!-- Composer -->
           <form id="aiForm" class="space-y-2 pt-1" novalidate>
-            <div class="flex items-center justify-between">
-              <label for="userInput" id="inputLabel" class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Send a message</label>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <label for="userInput" id="inputLabel" class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Send a message</label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                  <input type="checkbox" id="researchModeToggle" class="rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+                  <span class="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary" aria-hidden="true">travel_explore</span>
+                  <span>Research Mode</span>
+                </label>
+                <select id="aiProviderSelect" aria-label="AI Provider" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-sm">
+                  <option value="auto">Auto (Default)</option>
+                  <option value="gemini">Gemini (Free)</option>
+                  <option value="groq">Groq (Free)</option>
+                  <option value="openrouter">OpenRouter (Free)</option>
+                  <option value="ollama">Ollama (Local)</option>
+                </select>
+              </div>
               <span id="charCount" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">0 / 5000</span>
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
@@ -128,6 +153,9 @@
       window.Wizzy?.initAppShell('chat');
     });
   </script>
-  <script src="js/ai.js?v=20261204chatmgr"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="js/voice.js?v=20261205p1"></script>
+  <script src="js/ai.js?v=20261205byok"></script>
 </body>
 </html>

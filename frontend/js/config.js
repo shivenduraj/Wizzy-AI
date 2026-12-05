@@ -111,6 +111,14 @@
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
+    const savedProvider = localStorage.getItem('wizzy_ai_provider');
+    if (savedProvider && savedProvider !== 'auto' && !headers['X-AI-Provider']) {
+      headers['X-AI-Provider'] = savedProvider;
+    }
+    const savedAiKey = (localStorage.getItem('wizzy_ai_key') || '').trim();
+    if (savedAiKey && !headers['X-AI-Key']) {
+      headers['X-AI-Key'] = savedAiKey;
+    }
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
@@ -381,6 +389,9 @@
       { key: 'content', href: 'workspace.html', icon: 'edit_note', label: 'Content Studio' },
       { key: 'image', href: 'image-studio.html', icon: 'image', label: 'Image Studio' },
       { key: 'agent', href: 'agent.html', icon: 'smart_toy', label: 'AI Agents' },
+      { key: 'data', href: 'data-studio.html', icon: 'analytics', label: 'Data Studio' },
+      { key: 'slides', href: 'slides.html', icon: 'slideshow', label: 'Slides Studio' },
+      { key: 'workflows', href: 'workflows.html', icon: 'account_tree', label: 'Workflows' },
       { key: 'tools', href: 'tools.html', icon: 'apps', label: 'Explore Tools' },
       { key: 'history', href: 'history.html', icon: 'history', label: 'History' },
       { key: 'settings', href: 'profile.html', icon: 'settings', label: 'Settings' },
@@ -579,6 +590,7 @@
     }
 
     initCommandPalette(isAdmin);
+    initAiProviderSelect(document.getElementById('aiProviderSelect'));
   }
 
   function initCommandPalette(isAdmin) {
@@ -591,6 +603,9 @@
       { label: 'Code Assistant & Debugger', group: 'Navigate', icon: 'code', run: () => { window.location.href = 'workspace.html?feature=code'; } },
       { label: 'Image Studio (Generate & Vision)', group: 'Navigate', icon: 'image', run: () => { window.location.href = 'image-studio.html'; } },
       { label: 'AI Agents (Workflow Engine)', group: 'Navigate', icon: 'smart_toy', run: () => { window.location.href = 'agent.html'; } },
+      { label: 'Data Studio (CSV & Excel Analytics)', group: 'Navigate', icon: 'analytics', run: () => { window.location.href = 'data-studio.html'; } },
+      { label: 'Slides Studio (PPTX & PDF Presentations)', group: 'Navigate', icon: 'slideshow', run: () => { window.location.href = 'slides.html'; } },
+      { label: 'Workflows & Scheduling (DAG Builder)', group: 'Navigate', icon: 'account_tree', run: () => { window.location.href = 'workflows.html'; } },
       { label: 'Explore AI Tools', group: 'Navigate', icon: 'apps', run: () => { window.location.href = 'tools.html'; } },
       { label: 'Activity History', group: 'Navigate', icon: 'history', run: () => { window.location.href = 'history.html'; } },
       { label: 'Settings & AI Persona', group: 'Navigate', icon: 'settings', run: () => { window.location.href = 'profile.html'; } },
@@ -752,6 +767,32 @@
     }
   });
 
+  function initAiProviderSelect(selectEl) {
+    if (!selectEl) return;
+    if (!selectEl.options.length) {
+      selectEl.innerHTML = `
+        <option value="auto">Auto (Default)</option>
+        <option value="gemini">Google Gemini (Free)</option>
+        <option value="groq">Groq (Free Llama 3.3)</option>
+        <option value="openrouter">OpenRouter (Free Models)</option>
+        <option value="ollama">Ollama (Local Free)</option>
+      `;
+    }
+    selectEl.value = localStorage.getItem('wizzy_ai_provider') || 'auto';
+    selectEl.addEventListener('change', () => {
+      localStorage.setItem('wizzy_ai_provider', selectEl.value);
+    });
+    apiFetch('/ai/providers')
+      .then((data) => {
+        const map = new Map((data.providers || []).map((p) => [p.id, p]));
+        Array.from(selectEl.options).forEach((opt) => {
+          const info = map.get(opt.value);
+          if (info) opt.textContent = `${info.label}${info.configured ? ' ✓' : ''}`;
+        });
+      })
+      .catch(() => {});
+  }
+
   window.Wizzy = {
     API_BASE_URL,
     getToken,
@@ -762,6 +803,7 @@
     requireAuth,
     redirectIfAuthenticated,
     apiFetch,
+    initAiProviderSelect,
     escapeHtml,
     renderMarkdown,
     formatDate,

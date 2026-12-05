@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link href="css/style.css?v=20261205agent" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/config.js?v=20261205agent"></script>
+  <script src="js/config.js?v=20261205allfree"></script>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
   <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
@@ -27,6 +27,7 @@
             <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-0.5">AI Agent Workspace</h1>
           </div>
           <div class="flex items-center gap-2">
+            <select id="aiProviderSelect" aria-label="AI Provider" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-sm"></select>
             <span class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Plan → Approve → Execute</span>
           </div>
         </div>
@@ -38,8 +39,21 @@
           <div class="lg:col-span-4 space-y-5">
             <form id="agentGoalForm" class="p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-4" novalidate>
               <div>
-                <label for="agentGoalInput" class="block text-title-md text-light-on-surface dark:text-dark-on-surface mb-1.5">What should the agent accomplish?</label>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label for="agentGoalInput" class="block text-title-md text-light-on-surface dark:text-dark-on-surface">What should the agent accomplish?</label>
+                  <button type="button" id="agentVoiceBtn" title="Voice input" class="inline-flex items-center justify-center px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
+                  </button>
+                </div>
                 <textarea id="agentGoalInput" rows="4" maxlength="3000" placeholder="e.g., Research REST API security best practices, calculate the rate-limit budget for 50k daily users, and save a structured report." class="w-full p-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-md"></textarea>
+              </div>
+
+              <div>
+                <label for="agentModeSelect" class="block text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">Execution mode</label>
+                <select id="agentModeSelect" class="w-full px-2.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm">
+                  <option value="single">Single Autonomous Agent</option>
+                  <option value="multi">Multi-Agent Team (Researcher, Analyst, Writer, Coder, Reviewer)</option>
+                </select>
               </div>
 
               <!-- Example Goal Chips -->
@@ -134,9 +148,14 @@
                     <span class="material-symbols-outlined text-[20px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">task_alt</span>
                     <h3 class="text-title-md text-light-on-surface dark:text-dark-on-surface">Final Deliverable</h3>
                   </div>
-                  <button type="button" id="copyFinalOutputBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
-                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>Copy
-                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" id="agentReadAloudBtn" title="Read deliverable aloud" class="inline-flex items-center justify-center px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
+                    </button>
+                    <button type="button" id="copyFinalOutputBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low">
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>Copy
+                    </button>
+                  </div>
                 </div>
                 <div id="agentFinalOutput" class="prose prose-sm max-w-none text-light-on-surface dark:text-dark-on-surface markdown-body"></div>
               </div>
@@ -153,7 +172,8 @@
     </main>
   </div>
 
-  <script src="js/agent.js?v=20261205agent"></script>
+  <script src="js/voice.js?v=20261205p1"></script>
+  <script src="js/agent.js?v=20261205p1"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.Wizzy?.initAppShell('agent');

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/logo-mark.png" type="image/png" />
+  <title>Data Studio — Wizzy AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="css/style.css?v=20261205p2" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="js/config.js?v=20261205allfree"></script>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 cq-workspace safe-pb">
+      <div class="max-w-[1360px] mx-auto space-y-5">
+
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <span class="font-mono text-mono-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">CSV &amp; Excel Analytics</span>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-0.5">Data Analysis Studio</h1>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="aiProviderSelect" aria-label="AI Provider" class="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-sm"></select>
+            <button type="button" id="exportDataMdBtn" disabled class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">Export .md</button>
+            <button type="button" id="exportDataJsonBtn" disabled class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md disabled:opacity-40">Export .json</button>
+          </div>
+        </div>
+
+        <div id="dataStudioAlert"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Left: Upload, Question & Saved Analyses -->
+          <div class="lg:col-span-4 space-y-5">
+            <div class="p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-4">
+              <div>
+                <label for="dataFileInput" class="block text-title-md mb-1.5">Upload CSV or Excel file</label>
+                <input type="file" id="dataFileInput" accept=".csv,.xlsx,.xls" class="block w-full text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border file:border-light-outline-variant dark:file:border-dark-outline-variant file:text-label-sm file:bg-light-surface-container-low dark:file:bg-dark-surface-container-low" />
+                <p id="dataFileMeta" class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1.5">Supports .csv, .xlsx, .xls (max 5 MB, parsed locally in browser)</p>
+              </div>
+
+              <div>
+                <label for="dataQuestionInput" class="block text-label-md mb-1">Optional analysis focus</label>
+                <textarea id="dataQuestionInput" rows="3" maxlength="1000" placeholder="e.g., Identify top revenue drivers, outliers, and missing data patterns." class="w-full p-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm"></textarea>
+              </div>
+
+              <button type="button" id="runDataInsightsBtn" disabled class="w-full py-2.5 px-4 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium flex items-center justify-center gap-2 disabled:opacity-40">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">insights</span>
+                Generate AI Insights
+              </button>
+            </div>
+
+            <!-- Saved Analyses -->
+            <div class="p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-3">
+              <h2 class="text-title-md">Saved Analyses</h2>
+              <div id="savedAnalysesList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading saved analyses...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Stats, Chart, Preview & AI Insights -->
+          <div class="lg:col-span-8 space-y-5">
+            <div id="dataEmptyState" class="p-10 rounded-lg border border-dashed border-light-outline-variant dark:border-dark-outline-variant text-center space-y-2">
+              <span class="material-symbols-outlined text-[36px] text-light-primary dark:text-dark-primary opacity-80" aria-hidden="true">analytics</span>
+              <h2 class="text-title-md">Upload a spreadsheet to analyze</h2>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md mx-auto">Inspect column types, missing values, summary statistics, interactive charts, and AI-generated insights.</p>
+            </div>
+
+            <div id="dataResultsPanel" class="d-none space-y-5">
+              <!-- KPI Row -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-3.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+                  <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Rows</p>
+                  <p id="statRows" class="font-mono text-headline-sm tabular-nums mt-0.5">0</p>
+                </div>
+                <div class="p-3.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+                  <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Columns</p>
+                  <p id="statCols" class="font-mono text-headline-sm tabular-nums mt-0.5">0</p>
+                </div>
+                <div class="p-3.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+                  <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Missing Cells</p>
+                  <p id="statMissing" class="font-mono text-headline-sm tabular-nums mt-0.5">0</p>
+                </div>
+                <div class="p-3.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+                  <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Numeric Cols</p>
+                  <p id="statNumeric" class="font-mono text-headline-sm tabular-nums mt-0.5">0</p>
+                </div>
+              </div>
+
+              <!-- Column Stats Table -->
+              <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-2.5 overflow-x-auto">
+                <h3 class="text-title-md">Column Summary &amp; Statistics</h3>
+                <table class="w-full text-left border-collapse text-body-sm">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <th class="py-2 pr-3">Column</th>
+                      <th class="py-2 pr-3">Type</th>
+                      <th class="py-2 pr-3">Missing</th>
+                      <th class="py-2 pr-3">Unique</th>
+                      <th class="py-2 pr-3">Min</th>
+                      <th class="py-2 pr-3">Max</th>
+                      <th class="py-2">Mean</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dataStatsTableBody"></tbody>
+                </table>
+              </div>
+
+              <!-- Interactive Chart Builder -->
+              <div id="dataChartCard" class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-title-md">Visualization</h3>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="chartTypeSelect" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm">
+                      <option value="bar">Bar</option>
+                      <option value="line">Line</option>
+                      <option value="doughnut">Doughnut</option>
+                    </select>
+                    <select id="chartXSelect" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm"></select>
+                    <select id="chartYSelect" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm"></select>
+                  </div>
+                </div>
+                <div class="h-64">
+                  <canvas id="dataChartCanvas"></canvas>
+                </div>
+              </div>
+
+              <!-- AI Insights Output -->
+              <div id="dataInsightsCard" class="d-none p-4 sm:p-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-2.5">
+                <h3 class="text-title-md">AI Natural-Language Insights</h3>
+                <div id="dataInsightsOutput" class="prose prose-sm max-w-none markdown-body"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/data-studio.js?v=20261205p2"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Wizzy?.initAppShell('data');
+    });
+  </script>
+</body>
+</html>

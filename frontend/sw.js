@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wizzy-ai-v3';
+const CACHE_NAME = 'wizzy-ai-v6';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -10,6 +10,9 @@ const SHELL_ASSETS = [
   '/workspace.html',
   '/image-studio.html',
   '/agent.html',
+  '/data-studio.html',
+  '/slides.html',
+  '/workflows.html',
   '/tools.html',
   '/history.html',
   '/profile.html',
@@ -18,6 +21,7 @@ const SHELL_ASSETS = [
   '/css/style.css',
   '/js/tailwind-config.js',
   '/js/config.js',
+  '/js/voice.js',
   '/assets/logo-mark.png',
 ];
 

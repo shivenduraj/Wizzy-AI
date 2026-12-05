@@ -89,7 +89,8 @@ async function getSystemHealth(_req, res, next) {
  */
 async function listUsers(req, res, next) {
   try {
-    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const rawSearch = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 80) : '';
+    const search = rawSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const filter = search
       ? {
           $or: [

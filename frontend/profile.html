@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link href="css/style.css?v=20261204stitch" rel="stylesheet" />
-  <script src="js/config.js?v=20261205agent"></script>
+  <script src="js/config.js?v=20261205allfree"></script>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
   <div id="wizzy-app-root" class="min-h-screen flex flex-col lg:flex-row">
@@ -90,6 +90,62 @@
               </button>
             </div>
           </form>
+        </section>
+
+        <!-- AI Provider & Personal API Key (BYOK) -->
+        <section class="p-5 sm:p-6 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-4">
+          <div>
+            <h2 class="font-headline text-headline-sm">AI Provider &amp; Personal API Key</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Choose your preferred free AI provider (Gemini, Groq, OpenRouter, or local Ollama). Optional personal API keys are stored only in your browser.</p>
+          </div>
+          <div id="byokAlert"></div>
+          <form id="byokForm" class="space-y-3" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="byokProviderSelect" class="block text-label-md mb-1">Default AI provider</label>
+                <select id="byokProviderSelect" class="w-full min-h-[42px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm">
+                  <option value="auto">Auto (Server Default)</option>
+                  <option value="gemini">Google Gemini (Free)</option>
+                  <option value="groq">Groq (Free Llama 3.3)</option>
+                  <option value="openrouter">OpenRouter (Free Models)</option>
+                  <option value="ollama">Ollama (Local Free)</option>
+                </select>
+              </div>
+              <div>
+                <label for="byokApiKeyInput" class="block text-label-md mb-1">Personal API key (optional)</label>
+                <input type="password" id="byokApiKeyInput" autocomplete="off" placeholder="Leave blank to use server key" class="w-full min-h-[42px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p id="byokStatusText" class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+              <div class="flex items-center gap-2">
+                <button type="button" id="clearByokBtn" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Clear Key</button>
+                <button type="submit" class="px-4 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Save Provider</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- AI Memory Manager -->
+        <section class="p-5 sm:p-6 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest space-y-4">
+          <div>
+            <h2 class="font-headline text-headline-sm">AI Memory &amp; Preferences</h2>
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Save preferences Wizzy AI should remember across chats. Never store passwords, API keys, or sensitive numbers.</p>
+          </div>
+          <div id="memoryAlert"></div>
+          <form id="memoryForm" class="flex flex-col sm:flex-row gap-2" novalidate>
+            <input type="text" id="memoryFactInput" maxlength="300" placeholder="e.g., I prefer TypeScript and concise bullet-point answers" class="flex-1 min-h-[42px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm" />
+            <select id="memoryCategorySelect" class="min-h-[42px] px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-body-sm">
+              <option value="preference">Preference</option>
+              <option value="workflow">Workflow</option>
+              <option value="style">Style</option>
+              <option value="background">Background</option>
+            </select>
+            <button type="submit" class="min-h-[42px] px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Save Memory</button>
+          </form>
+          <div id="memoryList" class="space-y-2">
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading memories...</p>
+          </div>
         </section>
 
         <!-- Change Password -->
@@ -180,6 +236,6 @@
       window.Wizzy?.initAppShell('settings');
     });
   </script>
-  <script src="js/profile.js?v=20261204auth"></script>
+  <script src="js/profile.js?v=20261205byok"></script>
 </body>
 </html>

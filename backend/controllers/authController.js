@@ -201,7 +201,7 @@ async function forgotPassword(req, res, next) {
       emailSent: Boolean(emailResult.sent),
     };
 
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV === 'test') {
       payload.resetToken = rawToken;
     }
 
@@ -311,6 +311,22 @@ function getOAuthProviders(_req, res) {
   });
 }
 
+function signOAuthState() {
+  const secret = process.env.JWT_SECRET || 'dev_oauth_state_fallback';
+  return jwt.sign({ oauthState: true, nonce: crypto.randomBytes(8).toString('hex') }, secret, { expiresIn: '10m' });
+}
+
+function verifyOAuthState(stateToken) {
+  if (!stateToken || typeof stateToken !== 'string') return false;
+  try {
+    const secret = process.env.JWT_SECRET || 'dev_oauth_state_fallback';
+    const decoded = jwt.verify(stateToken, secret);
+    return Boolean(decoded && decoded.oauthState === true);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * GET /api/auth/google
  */
@@ -326,6 +342,7 @@ function googleAuthStart(req, res) {
     response_type: 'code',
     scope: 'openid email profile',
     prompt: 'select_account',
+    state: signOAuthState(),
   });
   return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
 }
@@ -336,9 +353,12 @@ function googleAuthStart(req, res) {
 async function googleAuthCallback(req, res) {
   const loginUrl = getFrontendLoginUrl(req);
   try {
-    const { code } = req.query;
+    const { code, state } = req.query;
     if (!code) {
       return res.redirect(`${loginUrl}?oauth_error=${encodeURIComponent('Google sign-in was cancelled.')}`);
+    }
+    if (!verifyOAuthState(state)) {
+      return res.redirect(`${loginUrl}?oauth_error=${encodeURIComponent('Invalid or expired OAuth state parameter.')}`);
     }
     const redirectUri = `${getBackendCallbackBase(req)}/api/auth/google/callback`;
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
@@ -391,6 +411,7 @@ function githubAuthStart(req, res) {
     client_id: clientId,
     redirect_uri: redirectUri,
     scope: 'read:user user:email',
+    state: signOAuthState(),
   });
   return res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
 }
@@ -401,9 +422,12 @@ function githubAuthStart(req, res) {
 async function githubAuthCallback(req, res) {
   const loginUrl = getFrontendLoginUrl(req);
   try {
-    const { code } = req.query;
+    const { code, state } = req.query;
     if (!code) {
       return res.redirect(`${loginUrl}?oauth_error=${encodeURIComponent('GitHub sign-in was cancelled.')}`);
+    }
+    if (!verifyOAuthState(state)) {
+      return res.redirect(`${loginUrl}?oauth_error=${encodeURIComponent('Invalid or expired OAuth state parameter.')}`);
     }
     const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',

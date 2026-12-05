@@ -9,10 +9,10 @@ const { aiLimiter, dailyQuotaGuard } = require('../middleware/rateLimitMiddlewar
 
 const router = express.Router();
 
-router.use(protect, aiLimiter);
+router.use(protect);
 
 router.get('/', listGeneratedImages);
-router.post('/generate', dailyQuotaGuard, createGeneratedImages);
+router.post('/generate', aiLimiter, dailyQuotaGuard, createGeneratedImages);
 router.delete('/:id', deleteGeneratedImage);
 
 module.exports = router;

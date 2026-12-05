@@ -244,6 +244,23 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('modalDate').textContent = formatDate(item.createdAt);
       document.getElementById('modalInput').textContent = item.userInput;
       document.getElementById('modalOutput').innerHTML = renderMarkdown(item.aiResponse);
+      const sourcesWrap = document.getElementById('modalSourcesWrap');
+      const sourcesEl = document.getElementById('modalSources');
+      if (sourcesWrap && sourcesEl) {
+        const srcs = Array.isArray(item.sources) ? item.sources.filter((s) => s && s.url) : [];
+        if (srcs.length > 0) {
+          sourcesWrap.classList.remove('d-none');
+          sourcesEl.innerHTML = srcs
+            .map(
+              (s) =>
+                `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-label-sm hover:border-light-primary"><span class="font-mono text-light-primary">[${escapeHtml(String(s.index || ''))}]</span><span>${escapeHtml(s.title || s.url)}</span></a>`
+            )
+            .join('');
+        } else {
+          sourcesWrap.classList.add('d-none');
+          sourcesEl.innerHTML = '';
+        }
+      }
       activeModalRecord = item;
       historyModal.show();
     } catch (err) {
@@ -446,9 +463,390 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  featureFilter.addEventListener('change', renderHistory);
+  function refreshActiveHistoryTab() {
+    if (activeHistTab === 'text') renderHistory();
+    else if (activeHistTab === 'images') renderImageHistory();
+    else if (activeHistTab === 'agents') renderAgentHistory();
+    else if (activeHistTab === 'data') renderDataHistory();
+    else if (activeHistTab === 'slides') renderSlidesHistory();
+    else if (activeHistTab === 'workflows') renderWorkflowsHistory();
+  }
+
+  featureFilter.addEventListener('change', () => {
+    const val = featureFilter.value;
+    if (val === 'Image Generation') switchHistoryTab('images');
+    else if (val === 'AI Agents') switchHistoryTab('agents');
+    else if (val === 'Data Studio') switchHistoryTab('data');
+    else if (val === 'Slides Studio') switchHistoryTab('slides');
+    else if (val === 'Workflows') switchHistoryTab('workflows');
+    else {
+      if (activeHistTab !== 'text') switchHistoryTab('text');
+      renderHistory();
+    }
+  });
   tagFilter?.addEventListener('change', renderHistory);
-  searchInput.addEventListener('input', renderHistory);
+  searchInput.addEventListener('input', refreshActiveHistoryTab);
+
+  // --- Multi-Tab History ---
+  const tabHistText = document.getElementById('tabHistText');
+  const tabHistImages = document.getElementById('tabHistImages');
+  const tabHistAgents = document.getElementById('tabHistAgents');
+  const tabHistData = document.getElementById('tabHistData');
+  const tabHistSlides = document.getElementById('tabHistSlides');
+  const tabHistWorkflows = document.getElementById('tabHistWorkflows');
+  const historyToolbar = document.getElementById('historyToolbar');
+  const imageHistoryGrid = document.getElementById('imageHistoryGrid');
+  const agentHistoryGrid = document.getElementById('agentHistoryGrid');
+  const dataHistoryGrid = document.getElementById('dataHistoryGrid');
+  const slidesHistoryGrid = document.getElementById('slidesHistoryGrid');
+  const workflowsHistoryGrid = document.getElementById('workflowsHistoryGrid');
+
+  let activeHistTab = 'text';
+  let imageHistory = [];
+  let agentHistory = [];
+  let dataHistory = [];
+  let slidesHistory = [];
+  let workflowsHistory = [];
+
+  const ACTIVE_TAB_CLS = 'px-3.5 py-1.5 rounded text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary';
+  const INACTIVE_TAB_CLS = 'px-3.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface';
+
+  const TAB_TO_FEATURE = {
+    images: 'Image Generation',
+    agents: 'AI Agents',
+    data: 'Data Studio',
+    slides: 'Slides Studio',
+    workflows: 'Workflows',
+  };
+
+  function switchHistoryTab(tab) {
+    activeHistTab = tab;
+    if (tabHistText) tabHistText.className = tab === 'text' ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS;
+    if (tabHistImages) tabHistImages.className = tab === 'images' ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS;
+    if (tabHistAgents) tabHistAgents.className = tab === 'agents' ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS;
+    if (tabHistData) tabHistData.className = tab === 'data' ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS;
+    if (tabHistSlides) tabHistSlides.className = tab === 'slides' ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS;
+    if (tabHistWorkflows) tabHistWorkflows.className = tab === 'workflows' ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS;
+
+    if (TAB_TO_FEATURE[tab]) {
+      featureFilter.value = TAB_TO_FEATURE[tab];
+    } else if (Object.values(TAB_TO_FEATURE).includes(featureFilter.value)) {
+      featureFilter.value = 'all';
+    }
+
+    historyToolbar?.classList.toggle('d-none', tab !== 'text');
+    historyList?.classList.toggle('d-none', tab !== 'text');
+    imageHistoryGrid?.classList.toggle('d-none', tab !== 'images');
+    agentHistoryGrid?.classList.toggle('d-none', tab !== 'agents');
+    dataHistoryGrid?.classList.toggle('d-none', tab !== 'data');
+    slidesHistoryGrid?.classList.toggle('d-none', tab !== 'slides');
+    workflowsHistoryGrid?.classList.toggle('d-none', tab !== 'workflows');
+
+    if (tab === 'images') loadImageHistory();
+    if (tab === 'agents') loadAgentHistory();
+    if (tab === 'data') loadDataHistory();
+    if (tab === 'slides') loadSlidesHistory();
+    if (tab === 'workflows') loadWorkflowsHistory();
+    if (tab === 'text') renderHistory();
+  }
+
+  async function loadImageHistory() {
+    if (!imageHistoryGrid) return;
+    imageHistoryGrid.innerHTML = '<div class="sm:col-span-2 lg:col-span-3 text-center py-8 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading generated images...</div>';
+    try {
+      const data = await apiFetch('/images');
+      imageHistory = data.images || [];
+      renderImageHistory();
+    } catch (err) {
+      imageHistoryGrid.innerHTML = '';
+      showAlert('historyAlert', err.message || 'Failed to load generated images.');
+    }
+  }
+
+  function renderImageHistory() {
+    if (!imageHistoryGrid) return;
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const list = imageHistory.filter((img) => !q || (img.prompt || '').toLowerCase().includes(q) || (img.style || '').toLowerCase().includes(q));
+    if (list.length === 0) {
+      imageHistoryGrid.innerHTML = `
+        <div class="sm:col-span-2 lg:col-span-3 p-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-center">
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-3">No generated images found.</p>
+          <a href="image-studio.html" class="inline-flex items-center px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Open Image Studio</a>
+        </div>
+      `;
+      return;
+    }
+    imageHistoryGrid.innerHTML = list
+      .map(
+        (img) => `
+          <div class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest overflow-hidden flex flex-col">
+            <div class="bg-light-surface dark:bg-dark-surface p-2 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+              <img src="${escapeHtml(img.imageDataUrl)}" alt="${escapeHtml(img.prompt)}" class="w-full max-h-56 object-contain rounded" loading="lazy" />
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap gap-1 mb-1.5">
+                  <span class="px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-[11px]">${escapeHtml(img.style)}</span>
+                  <span class="px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[11px]">${escapeHtml(img.aspectRatio)}</span>
+                </div>
+                <p class="text-body-sm text-light-on-surface dark:text-dark-on-surface line-clamp-2">${escapeHtml(img.prompt)}</p>
+                <p class="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">${formatDate(img.createdAt)}</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <a href="${escapeHtml(img.imageDataUrl)}" download="wizzy-image-${escapeHtml(img._id)}.png" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm">Download</a>
+                <button type="button" data-del-img-hist="${escapeHtml(img._id)}" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-error dark:text-dark-error">Delete</button>
+              </div>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+  }
+
+  async function loadAgentHistory() {
+    if (!agentHistoryGrid) return;
+    agentHistoryGrid.innerHTML = '<div class="md:col-span-2 text-center py-8 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading agent tasks...</div>';
+    try {
+      const data = await apiFetch('/agents');
+      agentHistory = data.tasks || [];
+      renderAgentHistory();
+    } catch (err) {
+      agentHistoryGrid.innerHTML = '';
+      showAlert('historyAlert', err.message || 'Failed to load agent tasks.');
+    }
+  }
+
+  function renderAgentHistory() {
+    if (!agentHistoryGrid) return;
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const list = agentHistory.filter((t) => !q || (t.goal || '').toLowerCase().includes(q) || (t.status || '').toLowerCase().includes(q));
+    if (list.length === 0) {
+      agentHistoryGrid.innerHTML = `
+        <div class="md:col-span-2 p-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-center">
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-3">No agent tasks found.</p>
+          <a href="agent.html" class="inline-flex items-center px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Open AI Agents</a>
+        </div>
+      `;
+      return;
+    }
+    agentHistoryGrid.innerHTML = list
+      .map(
+        (t) => `
+          <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-label-sm">${escapeHtml(t.status)}</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${formatDate(t.updatedAt || t.createdAt)}</span>
+              </div>
+              <p class="text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">${escapeHtml(t.goal)}</p>
+              <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">${(t.steps || []).length} execution steps</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <a href="agent.html" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm">Open Workspace</a>
+              <button type="button" data-del-agent-hist="${escapeHtml(t._id)}" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-error dark:text-dark-error">Delete</button>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+  }
+
+  tabHistText?.addEventListener('click', () => switchHistoryTab('text'));
+  tabHistImages?.addEventListener('click', () => switchHistoryTab('images'));
+  tabHistAgents?.addEventListener('click', () => switchHistoryTab('agents'));
+  tabHistData?.addEventListener('click', () => switchHistoryTab('data'));
+  tabHistSlides?.addEventListener('click', () => switchHistoryTab('slides'));
+  tabHistWorkflows?.addEventListener('click', () => switchHistoryTab('workflows'));
+
+  async function loadDataHistory() {
+    if (!dataHistoryGrid) return;
+    dataHistoryGrid.innerHTML = '<div class="md:col-span-2 text-center py-8 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading data analyses...</div>';
+    try {
+      const data = await apiFetch('/data');
+      dataHistory = data.analyses || [];
+      renderDataHistory();
+    } catch (err) {
+      dataHistoryGrid.innerHTML = '';
+      showAlert('historyAlert', err.message || 'Failed to load data analyses.');
+    }
+  }
+
+  function renderDataHistory() {
+    if (!dataHistoryGrid) return;
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const list = dataHistory.filter((a) => !q || (a.filename || '').toLowerCase().includes(q));
+    if (!list.length) {
+      dataHistoryGrid.innerHTML = '<div class="md:col-span-2 p-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-center"><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-3">No saved data analyses found.</p><a href="data-studio.html" class="inline-flex items-center px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Open Data Studio</a></div>';
+      return;
+    }
+    dataHistoryGrid.innerHTML = list
+      .map(
+        (a) => `
+          <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">${a.rowCount} rows • ${a.columnCount} cols</span>
+                <span class="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">${formatDate(a.createdAt)}</span>
+              </div>
+              <p class="text-body-md font-medium">${escapeHtml(a.filename)}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <a href="data-studio.html" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm">Open Studio</a>
+              <button type="button" data-del-data-hist="${escapeHtml(a._id)}" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-error dark:text-dark-error">Delete</button>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+  }
+
+  async function loadSlidesHistory() {
+    if (!slidesHistoryGrid) return;
+    slidesHistoryGrid.innerHTML = '<div class="md:col-span-2 text-center py-8 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading presentations...</div>';
+    try {
+      const data = await apiFetch('/presentations');
+      slidesHistory = data.presentations || [];
+      renderSlidesHistory();
+    } catch (err) {
+      slidesHistoryGrid.innerHTML = '';
+      showAlert('historyAlert', err.message || 'Failed to load presentations.');
+    }
+  }
+
+  function renderSlidesHistory() {
+    if (!slidesHistoryGrid) return;
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const list = slidesHistory.filter((p) => !q || (p.title || '').toLowerCase().includes(q));
+    if (!list.length) {
+      slidesHistoryGrid.innerHTML = '<div class="md:col-span-2 p-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-center"><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-3">No saved presentations found.</p><a href="slides.html" class="inline-flex items-center px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Open Slides Studio</a></div>';
+      return;
+    }
+    slidesHistoryGrid.innerHTML = list
+      .map(
+        (p) => `
+          <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">${(p.slides || []).length} slides • ${escapeHtml(p.theme)}</span>
+                <span class="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">${formatDate(p.updatedAt || p.createdAt)}</span>
+              </div>
+              <p class="text-body-md font-medium">${escapeHtml(p.title)}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <a href="slides.html" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm">Open Studio</a>
+              <button type="button" data-del-slides-hist="${escapeHtml(p._id)}" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-error dark:text-dark-error">Delete</button>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+  }
+
+  async function loadWorkflowsHistory() {
+    if (!workflowsHistoryGrid) return;
+    workflowsHistoryGrid.innerHTML = '<div class="md:col-span-2 text-center py-8 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading workflows...</div>';
+    try {
+      const data = await apiFetch('/workflows');
+      workflowsHistory = data.workflows || [];
+      renderWorkflowsHistory();
+    } catch (err) {
+      workflowsHistoryGrid.innerHTML = '';
+      showAlert('historyAlert', err.message || 'Failed to load workflows.');
+    }
+  }
+
+  function renderWorkflowsHistory() {
+    if (!workflowsHistoryGrid) return;
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const list = workflowsHistory.filter((w) => !q || (w.name || '').toLowerCase().includes(q));
+    if (!list.length) {
+      workflowsHistoryGrid.innerHTML = '<div class="md:col-span-2 p-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-center"><p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-3">No saved workflows found.</p><a href="workflows.html" class="inline-flex items-center px-3.5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Open Workflows</a></div>';
+      return;
+    }
+    workflowsHistoryGrid.innerHTML = list
+      .map(
+        (w) => `
+          <div class="p-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">${(w.nodes || []).length} nodes • ${(w.edges || []).length} edges</span>
+                <span class="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">${formatDate(w.updatedAt || w.createdAt)}</span>
+              </div>
+              <p class="text-body-md font-medium">${escapeHtml(w.name)}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <a href="workflows.html" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm">Open Builder</a>
+              <button type="button" data-del-wf-hist="${escapeHtml(w._id)}" class="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-error dark:text-dark-error">Delete</button>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+  }
+
+  dataHistoryGrid?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-del-data-hist]');
+    if (!btn) return;
+    await apiFetch(`/data/${encodeURIComponent(btn.dataset.delDataHist)}`, { method: 'DELETE' });
+    dataHistory = dataHistory.filter((a) => a._id !== btn.dataset.delDataHist);
+    renderDataHistory();
+    showToast('Analysis deleted.');
+  });
+
+  slidesHistoryGrid?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-del-slides-hist]');
+    if (!btn) return;
+    await apiFetch(`/presentations/${encodeURIComponent(btn.dataset.delSlidesHist)}`, { method: 'DELETE' });
+    slidesHistory = slidesHistory.filter((p) => p._id !== btn.dataset.delSlidesHist);
+    renderSlidesHistory();
+    showToast('Presentation deleted.');
+  });
+
+  workflowsHistoryGrid?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-del-wf-hist]');
+    if (!btn) return;
+    await apiFetch(`/workflows/${encodeURIComponent(btn.dataset.delWfHist)}`, { method: 'DELETE' });
+    workflowsHistory = workflowsHistory.filter((w) => w._id !== btn.dataset.delWfHist);
+    renderWorkflowsHistory();
+    showToast('Workflow deleted.');
+  });
+
+  imageHistoryGrid?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-del-img-hist]');
+    if (!btn) return;
+    try {
+      await apiFetch(`/images/${encodeURIComponent(btn.dataset.delImgHist)}`, { method: 'DELETE' });
+      imageHistory = imageHistory.filter((i) => i._id !== btn.dataset.delImgHist);
+      renderImageHistory();
+      showToast('Generated image deleted.');
+    } catch (err) {
+      showAlert('historyAlert', err.message || 'Failed to delete image.');
+    }
+  });
+
+  agentHistoryGrid?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-del-agent-hist]');
+    if (!btn) return;
+    try {
+      await apiFetch(`/agents/${encodeURIComponent(btn.dataset.delAgentHist)}`, { method: 'DELETE' });
+      agentHistory = agentHistory.filter((t) => t._id !== btn.dataset.delAgentHist);
+      renderAgentHistory();
+      showToast('Agent task deleted.');
+    } catch (err) {
+      showAlert('historyAlert', err.message || 'Failed to delete agent task.');
+    }
+  });
+
+  if (window.WizzyVoice) {
+    window.WizzyVoice.attachVoiceInput(document.getElementById('historyVoiceSearchBtn'), searchInput, {
+      maxLength: 200,
+      onUpdate: refreshActiveHistoryTab,
+    });
+    window.WizzyVoice.attachReadAloud(
+      document.getElementById('modalReadAloudBtn'),
+      () => activeModalRecord?.aiResponse || ''
+    );
+  }
 
   loadHistory();
 });
